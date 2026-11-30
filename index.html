@@ -512,7 +512,9 @@ function nextCard(){
   const eligible=cards.slice(0,Math.min(cards.length,st.repeatLimit));
   let white=eligible.map((c,i)=>({c,i})).filter(x=>!x.c.blue);
   if(!white.length){cards.forEach(c=>c.blue=false);white=eligible.map((c,i)=>({c,i}));st.repeatCursor=0;}
-  const startAt=Math.min(st.repeatCursor,Math.max(0,eligible.length-1));
+  // İleri yönde son karta ulaşıldığında, hâlâ beyaz kart ve tekrar hakkı varsa başa sar.
+  // repeatCursor değerini son karta sabitleme; aksi halde son beyaz kartta takılı kalır.
+  const startAt=Math.max(0,st.repeatCursor);
   let found=white.find(x=>x.i>=startAt)||white[0];idx=found.i;
  }
  current=cards[idx];studyIndex=idx;renderStudyCard(current,idx,cards.length,st.mode);
