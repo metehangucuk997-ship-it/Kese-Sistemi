@@ -20,7 +20,7 @@ main{max-width:1050px;margin:22px auto;padding:0 16px 50px}.tabs{display:flex;ga
 h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}.muted{color:var(--muted)}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:650}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fff;color:var(--ink)}textarea{min-height:95px;resize:vertical}.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:13px;padding:13px;display:flex;gap:12px;align-items:center;justify-content:space-between}.item p{margin:3px 0 0;color:var(--muted);font-size:13px}.pill{font-size:12px;background:var(--blue2);color:var(--blue);padding:5px 9px;border-radius:99px;white-space:nowrap}
 .progress{height:9px;background:#edf0f6;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green);border-radius:99px}
 .study{max-width:700px;margin:auto}.studycard{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}.studycard .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.studycard .face{font-size:25px;font-weight:750;margin:20px 0;white-space:pre-wrap;overflow-wrap:anywhere}.studycard .answer{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}.rating{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.rating button{padding:14px 5px}.rating .again{background:#fff0f1;color:#bd3447}.rating .hard{background:#fff4e5;color:#98600d}.rating .good{background:#e8f7ef;color:#13744e}.rating .easy{background:#eaf0ff;color:#3157d5}
-.maviye-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.maviye-actions button{padding:15px 8px}.maviye-actions .keep-white{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.maviye-actions .paint-blue{background:#3157d5;color:#fff}.recall-count{font-size:12px;color:var(--muted);text-align:center;margin-top:7px}.deck-recall-setting{max-width:100px}.study-tools{display:flex;gap:9px;flex-wrap:wrap}.study-tools button{flex:1}
+.maviye-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.maviye-actions button{padding:15px 8px}.maviye-actions .keep-white{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.maviye-actions .paint-blue{background:#3157d5;color:#fff}.study-tools{display:flex;gap:9px;flex-wrap:wrap}.study-tools button{flex:1}
 .hidden{display:none!important}.empty{text-align:center;padding:35px 15px;color:var(--muted)}
 /* Compact basket overview */
 .basket-shell{padding:16px!important;border-radius:22px!important}
@@ -170,7 +170,6 @@ function readPendingSync(){return new Promise((resolve,reject)=>{const tx=idb.tr
 function writeKeseState(data,pending){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readwrite'),store=tx.objectStore(IDB_STORE);store.put({id:'main',data});if(typeof pending==='boolean')store.put({id:'syncMeta',pending});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi.'));});}
 let db=fresh(),current=null,studyIndex=0,answered=0;
 let recallDeck=null;
-let activeRecallAttempts=0;
 let selectedCardIds=new Set();
 
 function setSyncStatus(message){const el=document.getElementById('syncStatus');if(el)el.textContent=message;}
@@ -352,8 +351,7 @@ function deckName(id){return db.decks.find(d=>d.id===id)?.name||'Silinmiş deste
 function basketCapacity(n){return 100*Math.pow(2,n-1)}
 function basketCount(deck,n){return db.cards.filter(c=>c.deck===deck&&Number(c.basket??1)===n).length}
 function basketThreshold(){return 1}
-function deckBasketThreshold(deck){const d=db.decks.find(x=>x.id===deck);return Math.max(1,Math.min(50,Math.floor(Number(d?.activeRecallMinimum)||3)))}
-function setDeckActiveRecallMinimum(id,value){const d=db.decks.find(x=>x.id===id);if(!d)return;d.activeRecallMinimum=Math.max(1,Math.min(50,Math.floor(Number(value)||3)));save();}
+function deckBasketThreshold(deck){const d=db.decks.find(x=>x.id===deck);return Math.max(1,Math.min(100,Math.floor(Number(d?.basketThreshold)||basketThreshold())))}
 function ensureBatches(){
  db.basketSettings=db.basketSettings||{};
  db.unlockedBaskets=db.unlockedBaskets||{};
@@ -361,7 +359,6 @@ function ensureBatches(){
  db.cards.forEach((c,i)=>{
   c.count=Math.max(0,Math.floor(Number(c.count)||0));
   c.basketRepeats=Math.max(0,Math.floor(Number(c.basketRepeats)||0));
-   c.activeRecallAttempts=Math.max(0,Math.floor(Number(c.activeRecallAttempts)||0));
   if(!Number.isFinite(Number(c.order)))c.order=Number(c.created)||i;
   if(c.introduced===undefined)c.introduced=false;
   // Eski sürümlerdeki kese alanını yeni tur alanına aktar.
@@ -390,7 +387,7 @@ function setGlobalBasketThreshold(value){setRecallMultiplier(value)}
 function setDeckBasketThreshold(id,value){setRecallMultiplier(value)}
 function renderBasketSettings(){const status=document.getElementById('basketThresholdStatus');if(status)status.textContent='Bildim: kart sonraki keseye geçer. Bilemedim: kart aynı kesede kalır ve sonraki turda yeniden çıkar. Kese kapasiteleri 100, 200, 400, 800... şeklinde artar.';}
 function ensureLearning(){db.learning=db.learning||{};db.learning.pending=db.learning.pending||{};db.learning.sessions=db.learning.sessions||{};db.learning.cursor=db.learning.cursor||{};db.learning.maviye=db.learning.maviye||{};db.learning.forwardAmount=1;db.tourProgress=db.tourProgress||{};}
-function maviState(deck){ensureLearning();let st=db.tourProgress[deck];if(!st||typeof st!=='object')st=db.tourProgress[deck]={stage:1,cursor:0};st.stage=Math.max(1,Math.floor(Number(st.stage)||1));st.cursor=Math.max(0,Math.floor(Number(st.cursor)||0));return st;}
+function maviState(deck){ensureLearning();let st=db.tourProgress[deck];if(!st||typeof st!=='object')st=db.tourProgress[deck]={stage:1,cursor:0,failedIds:[]};st.stage=Math.max(1,Math.floor(Number(st.stage)||1));st.cursor=Math.max(0,Math.floor(Number(st.cursor)||0));st.failedIds=Array.isArray(st.failedIds)?st.failedIds:[];return st;}
 
 function setForwardAmount(value){}
 
@@ -416,7 +413,7 @@ function save(){
 }
 function addDeck(){
  const n=document.getElementById('deckName').value.trim();if(!n)return alert('Deste adı yaz.');
- db.decks.push({id:uid(),name:n,activeRecallMinimum:3});document.getElementById('deckName').value='';save();
+ db.decks.push({id:uid(),name:n});document.getElementById('deckName').value='';save();
 }
 function addCard(){
  const deck=document.getElementById('cardDeck').value,front=document.getElementById('front').value.trim(),back=document.getElementById('back').value.trim();
@@ -502,91 +499,72 @@ function nextCard(){
  }
  const st=maviState(deck);
  let pool=tourBatchCards(deck,st);
-
- // Bir sonraki kese kapasitesine ulaştıysa, ilk kesedeki yeni kartlar
- // bekler ve çalışma o keseye alınır. Kese başladıktan sonra içindeki
- // bilemedikler bitene kadar aynı kesede kalınır.
  const nextStage=st.stage+1;
  const nextPool=db.cards.filter(c=>c.deck===deck&&Number(c.tourStage||0)===nextStage);
  if(st.stage===1&&nextPool.length>=basketCapacity(nextStage)){
-  st.stage=nextStage;st.cursor=0;pool=tourBatchCards(deck,st);
+  st.stage=nextStage;st.cursor=0;st.failedIds=[];pool=tourBatchCards(deck,st);
  }
- // Aktif kese tamamen boşaldıysa, kapasiteye ulaşmış bir üst keseye geç.
- // Üst kese henüz dolmadıysa ilk kesedeki sıradaki 100 kartla devam et.
  if(!pool.length){
   const following=st.stage+1;
   const followingPool=db.cards.filter(c=>c.deck===deck&&Number(c.tourStage||0)===following);
   if(followingPool.length>=basketCapacity(following)){
-   st.stage=following;st.cursor=0;pool=tourBatchCards(deck,st);
+   st.stage=following;st.cursor=0;st.failedIds=[];pool=tourBatchCards(deck,st);
   }else{
-   st.stage=1;st.cursor=0;pool=tourBatchCards(deck,st);
+   st.stage=1;st.cursor=0;st.failedIds=[];pool=tourBatchCards(deck,st);
   }
  }
  if(!pool.length){
-  current=null;
-  box.innerHTML=`<div class="empty">Şu anda çalışılacak kart yok.<br>Yeni kart eklediğinde ilk kese sırayla doldurulacak.</div>`;
+  current=null;box.innerHTML='<div class="empty">Şu anda çalışılacak kart yok.<br>Yeni kart eklediğinde ilk kese sırayla doldurulacak.</div>';
   document.getElementById('revealBtn').classList.add('hidden');
   document.getElementById('recallChoices').innerHTML='';
   document.getElementById('studyCount').textContent='Kese beklemede';
   renderLearningStatus();save();return;
  }
  if(st.cursor>=pool.length){
-  // Tur tamamlandı: yalnızca bilemedikler aynı kesede kaldığından
-  // bir sonraki turda bu kartlar yeniden başlar.
-  st.cursor=0;
+  // Kesenin sonuna ulaşıldı. Yeni tur başlarken tekrar havuzu sıfırlanır.
+  st.cursor=0;st.failedIds=[];
  }
  const index=st.cursor;
  current=pool[index];studyIndex=index;
  renderStudyCard(current,index,pool.length,st);
  document.getElementById('studyCount').textContent=`${pool.length} kart · bildiklerin sonraki keseye geçer`;
- renderRecallChoices();
+ const failed=st.failedIds.includes(current.id);
+ document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="paint-blue" onclick="markKnown()">✓ Bildim</button><button class="keep-white" onclick="${failed?'continueCard()':'markUnknown()'}">${failed?'Devam et':'✕ Bilemedim'}</button></div>`;
  renderLearningStatus();
-}
-function renderRecallChoices(){
- if(!current){document.getElementById('recallChoices').innerHTML='';return;}
- const minimum=deckBasketThreshold(current.deck);
- activeRecallAttempts=Math.max(0,Math.floor(Number(current.activeRecallAttempts)||0));
- const canMarkUnknown=activeRecallAttempts>=minimum;
- document.getElementById('recallChoices').innerHTML=`
-  <div class="sectiongap" style="margin-bottom:14px">
-   <button class="keep-white" style="width:100%;padding:15px" onclick="doActiveRecall()">↻ Active Recall (${activeRecallAttempts}/${minimum})</button>
-  </div>
-  <div class="maviye-actions">
-   <button class="paint-blue" onclick="markKnown()">✓ Bildim</button>
-   <button class="keep-white" ${canMarkUnknown?'':'disabled'} onclick="markUnknown()">✕ Bilemedim</button>
-  </div>
-  <div class="recall-count">${canMarkUnknown?'Bilemedim kilidi açıldı.':'Bilemedim kilidi için '+minimum+' Active Recall gerekli.'}</div>`;
-}
-function doActiveRecall(){
- if(!current)return;
- const {deck}=getStudyCards(),st=maviState(deck),pool=tourBatchCards(deck,st);
- if(pool[st.cursor]?.id!==current.id)return;
- activeRecallAttempts++;
- current.activeRecallAttempts=activeRecallAttempts;
- save();
- renderRecallChoices();
 }
 function answerCard(known){
  if(!current)return;
  const {deck}=getStudyCards(),st=maviState(deck),pool=tourBatchCards(deck,st);
- if(pool[st.cursor]?.id!==current.id)return;
- current.count=(Number(current.count)||0)+1;
- current.tourRecallCount=(Number(current.tourRecallCount)||0)+1;
+ const index=pool.findIndex(c=>c.id===current.id);
+ if(index<0)return;
+ const card=current;
+ card.count=(Number(card.count)||0)+1;
+ card.tourRecallCount=(Number(card.tourRecallCount)||0)+1;
  if(known){
-  current.tourStage=st.stage+1;current.basket=st.stage+1;
-  current.basketRepeats=0;current.introduced=true;
-  // Bilinen kart havuzdan çıktığı için aynı sıra numarasındaki kart gösterilir.
+  card.tourStage=st.stage+1;card.basket=st.stage+1;
+  card.basketRepeats=0;card.introduced=true;
+  st.failedIds=st.failedIds.filter(id=>id!==card.id);
+  st.cursor=index;
  }else{
-  // Bilemediğimiz kart mevcut kesede kalır; imleç ilerler.
-  st.cursor++;
+  if(!st.failedIds.includes(card.id))st.failedIds.push(card.id);
+  const firstFailed=pool.findIndex(c=>st.failedIds.includes(c.id));
+  st.cursor=firstFailed>=0?firstFailed:index;
  }
  current=null;
  save();nextCard();
 }
+function continueCard(){
+ if(!current)return;
+ const {deck}=getStudyCards(),st=maviState(deck),pool=tourBatchCards(deck,st);
+ const index=pool.findIndex(c=>c.id===current.id);
+ if(index<0||!st.failedIds.includes(current.id))return;
+ st.cursor=index+1;
+ current=null;save();nextCard();
+}
 function markKnown(){answerCard(true)}
 function markUnknown(){answerCard(false)}
 function markActiveRecall(){markKnown()}
-function markForwardDone(){markKnown()}function beginMaviyeTest(){nextCard()}function markMaviye(){markKnown()}function markRecall(){markKnown()}function continueCard(){nextCard()}function previousCard(){}
+function markForwardDone(){markKnown()}function beginMaviyeTest(){nextCard()}function markMaviye(){markKnown()}function markRecall(){markKnown()}function previousCard(){}
 function reveal(){const a=document.getElementById('answer'),b=document.getElementById('revealBtn');if(a){a.classList.remove('hidden');if(b){b.textContent='Cevap gösterildi';b.disabled=true;}}}
 function exportData(){
  const blob=new Blob([JSON.stringify({...db,format:'kese-backup-v3',exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
@@ -695,7 +673,7 @@ function closeDeckCards(){
  if(p){p.dataset.deck='';p.innerHTML='<div class="empty">Kartları görmek için bir deste seç.</div>';}
 }
 function renderBaskets(){const root=document.getElementById('basketOverview');if(!root)return;const picker=document.getElementById('basketDeckSelect');if(!db.decks.length){if(picker)picker.innerHTML='';root.innerHTML='<div class="empty">Henüz deste yok.</div>';return;}const selected=picker?.value;if(picker)picker.innerHTML=options(db.decks.some(d=>d.id===selected)?selected:db.decks[0].id);const d=db.decks.find(x=>x.id===(picker?.value||db.decks[0].id))||db.decks[0],st=maviState(d.id),cards=db.cards.filter(c=>c.deck===d.id);const maxStage=Math.max(2,...cards.map(c=>Number(c.tourStage||1)));const rows=Array.from({length:maxStage},(_,i)=>i+1).map(n=>{const count=cards.filter(c=>Number(c.tourStage||1)===n).length,cap=basketCapacity(n);return `<div class="basket-card"><div class="basket-head"><h3>${n}. Kese</h3><span class="basket-pill">${count} kart · ${cap} kapasite</span></div><div class="progress"><i style="width:${Math.min(100,count/cap*100)}%"></i></div><p class="basket-desc">${n===st.stage?'Şu anda çalışılıyor':n>st.stage?'Sırasını bekliyor':'Tamamlanan aşama'}</p></div>`}).join('');root.innerHTML=`<div class="basket-shell"><div class="basket-list">${rows}</div><p class="basket-waiting">Aktif: ${st.stage}. Kese</p><p class="small">Bildiklerin sonraki keseye geçer. Bilemediklerin aynı kesede kalır ve sıradaki turda yeniden çıkar. Kese kapasiteleri 100, 200, 400, 800... şeklinde artar.</p></div>`;}
-function renderDecks(){document.getElementById('deckList').innerHTML=db.decks.map(d=>{const n=db.cards.filter(c=>c.deck===d.id).length,threshold=deckBasketThreshold(d.id);return `<div class="item"><div style="min-width:150px;flex:1"><strong>${esc(d.name)}</strong><p>${n} kart</p><div class="row sectiongap"><label class="small" for="recall-min-${d.id}">Bilemedim için Active Recall sayısı</label><select class="deck-recall-setting" id="recall-min-${d.id}" onchange="setDeckActiveRecallMinimum('${d.id}',this.value)">${Array.from({length:50},(_,i)=>i+1).map(v=>`<option value="${v}" ${v===threshold?'selected':''}>${v}</option>`).join('')}</select></div></div><div class="row"><button class="ghost" onclick="renameDeck('${d.id}')">Adını değiştir</button><button class="danger" onclick="deleteDeck('${d.id}')">Desteyi sil</button></div></div>`;}).join('')||'<div class="empty">Henüz deste yok.</div>';}
+function renderDecks(){document.getElementById('deckList').innerHTML=db.decks.map(d=>{const n=db.cards.filter(c=>c.deck===d.id).length;return `<div class="item"><div style="min-width:150px;flex:1"><strong>${esc(d.name)}</strong><p>${n} kart</p></div><div class="row"><button class="ghost" onclick="renameDeck('${d.id}')">Adını değiştir</button><button class="danger" onclick="deleteDeck('${d.id}')">Desteyi sil</button></div></div>`;}).join('')||'<div class="empty">Henüz deste yok.</div>';}
 function renameDeck(id){const d=db.decks.find(x=>x.id===id);if(!d)return;const n=prompt('Yeni deste adı:',d.name);if(n===null)return;if(!n.trim())return alert('Deste adı boş olamaz.');d.name=n.trim();save()}
 function deleteDeck(id){
  const d=db.decks.find(x=>x.id===id);if(!d)return;const n=db.cards.filter(c=>c.deck===id).length;
