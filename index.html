@@ -538,16 +538,15 @@ function nextCard(){
   renderLearningStatus();save();return;
  }
  if(st.cursor>=pool.length){
-  // Kesenin sonuna ulaşıldı. Tekrar havuzu sıfırlanır; kartların kişisel Active Recall sayaçları korunur.
+  // Her tam deste turunda başa dön. Başarısız kartlar ve kart başına Devam Et sayaçları korunur.
   st.cursor=0;
-  if(db.learning.rewindContinue!==false)st.failedIds=[];
  }
  const index=st.cursor;
  current=pool[index];studyIndex=index;
  renderStudyCard(current,index,pool.length,st);
- document.getElementById('studyCount').textContent=`${pool.length} kart · bildiklerin sonraki keseye geçer`;
+ document.getElementById('studyCount').textContent=`${pool.length} kart · Devam Et hedefi her kart için ayrı işler`;
  const failed=st.failedIds.includes(current.id);
- document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="paint-blue" onclick="markKnown()">✓ Bildim</button><button class="keep-white" onclick="${failed?'continueCard()':'markUnknown()'}">${failed?'Devam et':'✕ Bilemedim'}</button></div>`;
+ document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="paint-blue" onclick="markKnown()">✓ Bildim</button><button class="keep-white" onclick="${failed?'continueCard()':'markUnknown()'}">${failed?'Devam Et':'✕ Bilemedim'}</button></div>`;
  renderLearningStatus();
 }
 function answerCard(known){
@@ -566,8 +565,14 @@ function answerCard(known){
   st.cursor=index;
  }else{
   if(!st.failedIds.includes(card.id))st.failedIds.push(card.id);
-  if(db.learning.rewindContinue===false){st.cursor=index+1;}
-  else{const firstFailed=pool.findIndex(c=>st.failedIds.includes(c.id));st.cursor=firstFailed>=0?firstFailed:index;}
+  if(db.learning.rewindContinue!==false){
+   // Açık: başarısız kart havuzunun ilk kartına hemen geri dön.
+   const firstFailed=pool.findIndex(c=>st.failedIds.includes(c.id));
+   st.cursor=firstFailed>=0?firstFailed:index+1;
+  }else{
+   // Kapalı: yeni kartları sırayla görmeye devam et; başarısız kart tur sonunda yeniden gelir.
+   st.cursor=index+1;
+  }
  }
  current=null;
  save();nextCard();
@@ -579,15 +584,23 @@ function continueCard(){
  if(index<0||!st.failedIds.includes(current.id))return;
  const target=Math.min(50,Math.max(5,Math.floor(Number(db.learning.continueThreshold)||15)));
  const card=current;
+ // Sayaç her iki geriye dönme ayarında da aynı şekilde artar.
  st.continueCounts[card.id]=(Number(st.continueCounts[card.id])||0)+1;
  const reached=st.continueCounts[card.id]>=target;
  if(reached){
-  // Hedefe ulaşan yalnızca bu kart sonraki keseye aktarılır.
   card.tourStage=st.stage+1;card.basket=st.stage+1;card.basketRepeats=0;card.introduced=true;
   st.failedIds=st.failedIds.filter(id=>id!==card.id);
   delete st.continueCounts[card.id];
  }
- st.cursor=reached?index:index+1;
+ if(db.learning.rewindContinue!==false){
+  // Açık: yalnızca başarısız kartlar arasında dolaş; hedefe ulaşan kart havuzdan çıkar.
+  const remainingFailed=pool.filter(c=>c.id!==card.id&&st.failedIds.includes(c.id));
+  const nextFailed=remainingFailed.find(c=>pool.findIndex(x=>x.id===c.id)>index)||remainingFailed[0]||(!reached?card:null);
+  st.cursor=nextFailed?pool.findIndex(c=>c.id===nextFailed.id):0;
+ }else{
+  // Kapalı: destenin doğal sırasını bozma. Hedefe ulaşan kart sonraki keseye taşınır.
+  st.cursor=index+1;
+ }
  current=null;save();nextCard();
 }
 function markKnown(){answerCard(true)}
