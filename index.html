@@ -97,7 +97,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <section id="home" class="view">
 <div class="grid" id="stats"></div>
 <div class="panel sectiongap"><div class="row between"><h2>Bugünkü çalışma</h2><button onclick="showTab('study')">Çalışmaya başla</button></div><div id="homeProgress"></div></div>
-<div class="panel sectiongap"><h2>Sonraki adım</h2><p class="muted">Bir deste oluştur, kartlarını ekle ve ileri çalışma sonrasında Maviye Boya tekrar turunu başlat.</p></div>
+<div class="panel sectiongap"><h2>Sonraki adım</h2><p class="muted">Kartlarını ekle. Bildiklerini sonraki keseye, bilemediklerini önceki keseye göndererek ilerle.</p></div>
 </section>
 <section id="study" class="view hidden">
 <div class="study">
@@ -106,11 +106,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
  <div class="small" id="studyPosition"></div>
 </div>
 <div class="cardbox studycard sectiongap" id="studyCard"><div class="empty">Çalışmaya başlamak için bir deste seç.</div></div>
-<div class="sectiongap"><button class="secondary" id="revealBtn" style="width:100%;padding:14px" onclick="reveal()">Cevabı göster</button></div>
+<div class="sectiongap"><button class="secondary hidden" id="revealBtn" onclick="reveal()">Cevabı göster</button></div>
 <div class="row between sectiongap"><span class="small" id="studyCount"></span><span class="small" id="studyMode"></span></div>
 <div class="sectiongap" id="recallChoices"></div>
 <div id="recallProgress" class="note sectiongap">İleri çalışma bekleniyor.</div>
-<div class="sectiongap"><button class="secondary" id="pageToggle" onclick="togglePageIndex()">☷ Kart numarasını seç</button><div id="pageIndex" class="hidden sectiongap"></div></div>
+
 <p class="small">İleri çalışmada yeni kartları sırayla tamamla. Ardından tekrar hakkını kullan: her tekrar bir hak tüketir. Beyazda tut kartı beyaz bırakır; Maviye boya kartı bu döngüden çıkarır.</p>
 </div>
 </section>
@@ -133,9 +133,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </section>
 <section id="settings" class="view hidden">
 <div class="panel"><h2>Active Recall ve kese ayarları</h2>
- <div class="field sectiongap"><label for="continueThreshold">Devam Et hedefi (Active Recall sayısı)</label><input id="continueThreshold" type="number" min="5" max="50" step="1" value="15" onchange="setContinueThreshold(this.value)" style="max-width:180px"><p class="small">Her kartın Devam Et sayacı ayrı tutulur. Belirlediğin sayıya ulaşan kart bir sonraki keseye aktarılır.</p></div>
-  <div class="field sectiongap"><label for="rewindContinueMode">Geriye dönmeli Devam Et hedefi</label><select id="rewindContinueMode" onchange="setRewindContinueMode(this.value)" style="max-width:180px"><option value="on">Açık</option><option value="off">Kapalı</option></select><p class="small">Açık: Bilemedim dediğinde tekrar havuzunun başına dönülür. Kapalı: Kaldığın yerden destenin sonuna ilerlersin. Deste başa sardığında daha önce bilemediğin kartlarda Bildim / Devam Et seçenekleri görünür. Devam Et hedefi yine geçerlidir.</p></div>
- <div id="basketThresholdStatus" class="note sectiongap">Bildim: kart hemen sonraki keseye geçer. Her kart için Devam et sayacı ayrı işler; hedefe ulaşan kart tek başına sonraki keseye aktarılır.</div></div>
+ <div class="note sectiongap">Kese kapasitesi her aşamada iki katına çıkar: 2, 4, 8, 16, 32… Kartları bildiğinde sonraki keseye, bilemediğinde önceki keseye gönder.</div></div>
 <div class="panel sectiongap"><h2>Yedekleme</h2><p class="muted">Kartların, destelerin ve öğrenme ilerlemenin JSON yedeğini alabilir veya geri yükleyebilirsin.</p><div class="row"><button onclick="exportData()">JSON yedeği indir</button><label class="secondary" style="padding:11px 14px;border-radius:12px;font-weight:650;cursor:pointer">Yedek içe aktar <input type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></label></div><div class="note sectiongap">Veriler önce bu cihazda IndexedDB içine kaydedilir, ardından Supabase hesabına eşitlenir. Mac ve Android'de aynı hesapla giriş yap. Önemli veriler için JSON yedeği almaya devam et.</div><div class="sectiongap"><button class="secondary" onclick="signOut()">Hesaptan çıkış yap</button></div><div class="sectiongap"><button class="danger" onclick="resetAll()">Bütün verileri sil</button></div></div>
 </section>
 </main>
@@ -150,7 +148,7 @@ let cloudPollTimer=null, cloudAutoSyncTimer=null, lastCloudUpdatedAt=null, cloud
 let idb=null, storageMode='indexeddb', saveQueue=Promise.resolve();
 const CLOUD_AUTO_SYNC_MS=12*60*60*1000;
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-function fresh(){return {decks:[{id:'default',name:'Varsayılan deste'}],cards:[],batches:[],unlockedBaskets:{},studyPositions:{},learning:{pending:{},sessions:{},cursor:{},forwardAmount:1,maviye:{},continueThreshold:15,rewindContinue:true},tourProgress:{},theme:'light'}}
+function fresh(){return {decks:[{id:'default',name:'Varsayılan deste'}],cards:[],batches:[],unlockedBaskets:{},studyPositions:{},learning:{pending:{},sessions:{},cursor:{},forwardAmount:1,maviye:{},continueThreshold:15},tourProgress:{},theme:'light'}}
 function loadLegacy(){
  try{
   const x=JSON.parse(localStorage.getItem(KEY));
@@ -171,7 +169,7 @@ function readKeseState(){return new Promise((resolve,reject)=>{const tx=idb.tran
 function readPendingSync(){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readonly'),r=tx.objectStore(IDB_STORE).get('syncMeta');r.onsuccess=()=>resolve(!!r.result?.pending);r.onerror=()=>reject(r.error);});}
 function writeKeseState(data,pending){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readwrite'),store=tx.objectStore(IDB_STORE);store.put({id:'main',data});if(typeof pending==='boolean')store.put({id:'syncMeta',pending});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi.'));});}
 let db=fresh(),current=null,studyIndex=0,answered=0;
-let recallDeck=null;
+let recallDeck=null,studyBag=null;
 let selectedCardIds=new Set();
 
 function setSyncStatus(message){const el=document.getElementById('syncStatus');if(el)el.textContent=message;}
@@ -350,66 +348,105 @@ async function initializeStorage(){
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function deckName(id){return db.decks.find(d=>d.id===id)?.name||'Silinmiş deste'}
-function basketCapacity(n){return 100*Math.pow(2,n-1)}
-function basketCount(deck,n){return db.cards.filter(c=>c.deck===deck&&Number(c.basket??1)===n).length}
+function basketCapacity(n){return Math.pow(2,Math.max(0,Math.floor(Number(n)||2)-1))}
+function basketCount(deck,n){return db.cards.filter(c=>c.deck===deck&&Number(c.basket)===n).length}
 function basketThreshold(){return 1}
-function deckBasketThreshold(deck){const d=db.decks.find(x=>x.id===deck);return Math.max(1,Math.min(100,Math.floor(Number(d?.basketThreshold)||basketThreshold())))}
+function deckBasketThreshold(deck){return basketThreshold()}
 function ensureBatches(){
- db.basketSettings=db.basketSettings||{};
- db.unlockedBaskets=db.unlockedBaskets||{};
- db.studyPositions=db.studyPositions||{};
+ db.basketSettings=db.basketSettings||{};db.unlockedBaskets=db.unlockedBaskets||{};db.studyPositions=db.studyPositions||{};
  db.cards.forEach((c,i)=>{
   c.count=Math.max(0,Math.floor(Number(c.count)||0));
-  c.basketRepeats=Math.max(0,Math.floor(Number(c.basketRepeats)||0));
   if(!Number.isFinite(Number(c.order)))c.order=Number(c.created)||i;
-  if(c.introduced===undefined)c.introduced=false;
-  // Eski sürümlerdeki kese alanını yeni tur alanına aktar.
-  if(!Number.isFinite(Number(c.tourStage)))c.tourStage=Math.max(1,Math.floor(Number(c.basket)||1));
-  c.tourStage=Math.max(0,Math.floor(Number(c.tourStage)||0));
-  c.basket=c.tourStage;
-  delete c.blue;
+  if(c.startPool===true){c.basket=0;c.tourStage=0;delete c.queuedBasket;}
+  else if(c.queuedBasket!==undefined){c.queuedBasket=Math.max(2,Math.floor(Number(c.queuedBasket)||2));c.basket=0;c.tourStage=0;}
+  else{let old=Number(c.basket??c.tourStage??2);if(!Number.isFinite(old)||old<2)old=2;c.basket=Math.max(2,Math.floor(old));c.tourStage=c.basket;}
+  delete c.blue;delete c.basketRepeats;delete c.introduced;delete c.tourRecallCount;
  });
- // İlk kese 100 kartlık bir çalışma grubudur. Grup tamamlandıkça sıradaki
- // bekleyen kartlar ilk keseye alınır; böylece sonraki keseler 200, 400...
- // karta ulaştığında açılabilir.
- db.decks.forEach(d=>{
-  const first=db.cards.filter(c=>c.deck===d.id&&Number(c.tourStage)===1);
-  if(first.length<100){
-   const waiting=db.cards.filter(c=>c.deck===d.id&&Number(c.tourStage)===0)
-    .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
-   waiting.slice(0,100-first.length).forEach(c=>{c.tourStage=1;c.basket=1;c.basketRepeats=0;c.introduced=false;});
+ db.activeBasket=db.activeBasket||{};
+ // Tek aktif dolu kese kuralı: birden fazla dolu kese varsa en alt seviyedeki korunur.
+ // Daha üst keselerin kartları kendi hedef kuyruklarında bekler; mevcut seviyeleri silinmez.
+ if(!db.singleFullBasketMigration_20261224_v2){
+  db.decks.forEach(d=>{
+   const deckCards=db.cards.filter(c=>c.deck===d.id);
+   const full=[];
+   for(let n=2;n<=Math.max(7,...deckCards.map(c=>Math.max(Number(c.basket)||2,Number(c.queuedBasket)||2)));n++){
+    if(deckCards.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))full.push(n);
+   }
+   if(full.length){
+    const keep=Math.min(...full);
+    full.filter(n=>n!==keep).forEach(n=>deckCards.filter(c=>Number(c.basket)===n).forEach(c=>{
+     c.basket=0;c.tourStage=0;c.queuedBasket=n;c.startPool=false;
+    }));
+    db.activeBasket[d.id]=keep;
+   }
+  });
+  db.singleFullBasketMigration_20261224_v2=true;
+ }
+ db.decks.forEach(d=>fillBasketQueues(d.id));
+}
+function fillBasketQueues(deck){
+ const deckCards=db.cards.filter(c=>c.deck===deck);
+ db.activeBasket=db.activeBasket||{};
+ const max=Math.max(7,...deckCards.map(c=>Math.max(Number(c.basket)||2,Number(c.queuedBasket)||2)))+1;
+ // Kapasite koruması: taşan kartlar hedef kesenin kuyruğunda bekler.
+ for(let n=2;n<=max;n++){
+  const active=deckCards.filter(c=>Number(c.basket)===n).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+  while(active.length>basketCapacity(n)){
+   const c=active.pop();c.basket=0;c.tourStage=0;c.queuedBasket=n;c.startPool=false;
   }
-  for(let n=2;n<=20;n++){
-   const count=db.cards.filter(c=>c.deck===d.id&&Number(c.tourStage)===n).length;
-   if(count>=basketCapacity(n))db.unlockedBaskets[d.id+'_'+n]=true;
+ }
+ // Bir kese çalışılmaya başladıysa, içindeki son kart da gönderilene kadar
+ // çalışma sırası o kesede kalır. Kartı bilen kişi üst keseye geçer; bu,
+ // aktif kesenin oturumunu yarıda kesmez.
+ let locked=Number(db.activeBasket[deck])||0;
+ if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){
+  delete db.activeBasket[deck];locked=0;
+ }
+ // Önceden hedeflenmiş kartlar hedef kesede yer oldukça aktarılır.
+ // Alt kesedeki kısmi kartlar, bilinen kartın üst keseye geçmesini engellemez.
+ for(let n=2;n<=max;n++){
+  let occupied=deckCards.filter(c=>Number(c.basket)===n).length;
+  const waiting=deckCards.filter(c=>Number(c.queuedBasket)===n)
+   .sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
+  while(occupied<basketCapacity(n)&&waiting.length){
+   const c=waiting.shift();c.basket=n;c.tourStage=n;c.startPool=false;delete c.queuedBasket;occupied++;
   }
- });
+ }
+ // Aktif kese hâlâ kart içeriyorsa başka bir keseye veya başlangıç havuzuna geçme.
+ if(locked>=2&&deckCards.some(c=>Number(c.basket)===locked))return;
+ delete db.activeBasket[deck];
+ // Aktif oturum yoksa tam dolu keselerden en alt seviyedekini seç.
+ const full=[];
+ for(let n=2;n<=max;n++)if(deckCards.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))full.push(n);
+ if(full.length){db.activeBasket[deck]=Math.min(...full);return;}
+ // Hiç dolu/aktif kese yoksa başlangıç havuzu 2. kesedeki boş yerleri doldurur.
+ let occupied2=deckCards.filter(c=>Number(c.basket)===2).length;
+ const starters=deckCards.filter(c=>c.startPool===true)
+  .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+ while(occupied2<basketCapacity(2)&&starters.length){
+  const c=starters.shift();c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;occupied2++;
+ }
+ if(occupied2>=basketCapacity(2))db.activeBasket[deck]=2;
+}
+function moveCardToBasket(card,target){
+ const deck=card.deck;target=Math.max(2,Math.floor(target));
+ card.startPool=false;card.basket=0;card.tourStage=0;card.queuedBasket=target;fillBasketQueues(deck);
 }
 function setGlobalBasketThreshold(value){setRecallMultiplier(value)}
 function setDeckBasketThreshold(id,value){setRecallMultiplier(value)}
-function renderBasketSettings(){
- const status=document.getElementById('basketThresholdStatus');
- const input=document.getElementById('continueThreshold');
- const value=Math.min(50,Math.max(5,Math.floor(Number(db.learning?.continueThreshold)||15)));
- if(input)input.value=String(value);
- const mode=document.getElementById('rewindContinueMode');
-  const rewind=db.learning?.rewindContinue!==false;
-  if(mode)mode.value=rewind?'on':'off';
-  if(status)status.textContent=rewind?`Geriye dönme açık. Bildim kartı sonraki keseye geçirir; Devam Et sayacı ${value} olduğunda kart sonraki keseye aktarılır.`:`Geriye dönme kapalı. Bilemedim dediğin kartlar için destenin sonuna kadar ilerlersin; deste başa sardığında bu kartlarda Bildim / Devam Et görünür. ${value} Devam Et basışında kart sonraki keseye aktarılır.`;
-}
+function renderBasketSettings(){const status=document.getElementById('basketThresholdStatus');if(status)status.textContent='Kese kapasiteleri: 2, 4, 8, 16, 32, 64…';const input=document.getElementById('continueThreshold');if(input){const f=input.closest('.field');if(f)f.remove();}}
 function setContinueThreshold(value){
  const n=Number(value);
  if(!Number.isInteger(n)||n<5||n>50){alert('Devam et hedefi 5 ile 50 arasında tam sayı olmalı.');renderBasketSettings();return;}
  db.learning=db.learning||{};db.learning.continueThreshold=n;save();renderBasketSettings();
 }
-function setRewindContinueMode(value){db.learning=db.learning||{};db.learning.rewindContinue=value!=='off';save();renderBasketSettings();}
-function ensureLearning(){db.learning=db.learning||{};db.learning.pending=db.learning.pending||{};db.learning.sessions=db.learning.sessions||{};db.learning.cursor=db.learning.cursor||{};db.learning.maviye=db.learning.maviye||{};db.learning.continueThreshold=Math.min(50,Math.max(5,Math.floor(Number(db.learning.continueThreshold)||15)));if(db.learning.rewindContinue===undefined)db.learning.rewindContinue=true;db.learning.forwardAmount=1;db.tourProgress=db.tourProgress||{};}
+function ensureLearning(){db.learning=db.learning||{};db.learning.pending=db.learning.pending||{};db.learning.sessions=db.learning.sessions||{};db.learning.cursor=db.learning.cursor||{};db.learning.maviye=db.learning.maviye||{};db.learning.continueThreshold=Math.min(50,Math.max(5,Math.floor(Number(db.learning.continueThreshold)||15)));db.learning.forwardAmount=1;db.tourProgress=db.tourProgress||{};}
 function maviState(deck){ensureLearning();let st=db.tourProgress[deck];if(!st||typeof st!=='object')st=db.tourProgress[deck]={stage:1,cursor:0,failedIds:[],continueCounts:{}};st.stage=Math.max(1,Math.floor(Number(st.stage)||1));st.cursor=Math.max(0,Math.floor(Number(st.cursor)||0));st.failedIds=Array.isArray(st.failedIds)?st.failedIds:[];st.continueCounts=st.continueCounts&&typeof st.continueCounts==='object'?st.continueCounts:{};return st;}
 
 function setForwardAmount(value){}
 
 function activeBasket(deck){return maviState(deck).stage;}
-function renderLearningStatus(){const el=document.getElementById('recallProgress');if(!el)return;const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;if(!deck)return;const st=maviState(deck),pool=db.cards.filter(c=>c.deck===deck&&Number(c.tourStage||0)===st.stage);const count=current&&st.failedIds.includes(current.id)?(Number(st.continueCounts[current.id])||0):0;el.textContent=`${st.stage}. Kese · ${pool.length} kart · Bu kartın Active Recall sayısı ${count}/${db.learning.continueThreshold} · kapasite ${basketCapacity(st.stage)}`;}
+function renderLearningStatus(){const el=document.getElementById('recallProgress');if(!el)return;const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;if(!deck)return;const active=db.cards.filter(c=>c.deck===deck&&Number(c.basket)>=2);const stage=active.length?Math.min(...active.map(c=>Number(c.basket))):2;const count=active.filter(c=>Number(c.basket)===stage).length;el.textContent=`${stage}. Kese · ${count}/${basketCapacity(stage)} kart · Kapasite ${basketCapacity(stage)}`;}
 function save(){
  ensureBatches();
  localRevision++;
@@ -435,7 +472,7 @@ function addDeck(){
 function addCard(){
  const deck=document.getElementById('cardDeck').value,front=document.getElementById('front').value.trim(),back=document.getElementById('back').value.trim();
  if(!front||!back)return alert('Soru ve cevabı doldur.');
- db.cards.push({id:uid(),deck,front,back,count:0,basket:1,basketRepeats:0,introduced:false,tourStage:1,tourRecallCount:0,order:Date.now(),created:Date.now()});save();
+ db.cards.push({id:uid(),deck,front,back,count:0,basket:0,tourStage:0,startPool:true,order:Date.now(),created:Date.now()});save();
  document.getElementById('front').value='';document.getElementById('back').value='';
 }
 function bulkToggle(){document.getElementById('bulkBox').classList.toggle('hidden')}
@@ -459,7 +496,7 @@ function importTxt(ev){
    let added=0;const pendingToAdd=[];
    lines.forEach(line=>{
     const fields=line.split('\t'),front=plainImportedField(fields[fi]??''),back=plainImportedField(fields[bi]??'');
-    if(front&&back){pendingToAdd.push({id:uid(),deck,front,back,count:0,basket:1,basketRepeats:0,introduced:false,tourStage:1,tourRecallCount:0,order:Date.now()+added,created:Date.now()+added});added++;}
+    if(front&&back){pendingToAdd.push({id:uid(),deck,front,back,count:0,basket:0,tourStage:0,startPool:true,order:Date.now()+added,created:Date.now()+added});added++;}
    });
    db.cards.push(...pendingToAdd);save();alert(added+' kart seçili desteye eklendi. Ön yüz '+(fi+1)+'. sütun, arka yüz '+(bi+1)+'. sütun.');
   }catch(err){alert('TXT dosyası okunamadı: '+err.message)}
@@ -470,7 +507,7 @@ function importTxt(ev){
 }
 function bulkAdd(){
  const deck=document.getElementById('cardDeck').value,lines=document.getElementById('bulkText').value.split(/\r?\n/);let n=0;const staged=[];
- lines.forEach(line=>{const p=line.split('\t');if(p.length>=2&&p[0].trim()&&p.slice(1).join('\t').trim()){staged.push({id:uid(),deck,front:p[0].trim(),back:p.slice(1).join('\t').trim(),count:0,basket:1,basketRepeats:0,introduced:false,tourStage:1,tourRecallCount:0,order:Date.now()+n,created:Date.now()+n});n++;}});
+ lines.forEach(line=>{const p=line.split('\t');if(p.length>=2&&p[0].trim()&&p.slice(1).join('\t').trim()){staged.push({id:uid(),deck,front:p[0].trim(),back:p.slice(1).join('\t').trim(),count:0,basket:0,tourStage:0,startPool:true,order:Date.now()+n,created:Date.now()+n});n++;}});
  document.getElementById('bulkText').value='';db.cards.push(...staged);save();alert(n+' kart eklendi.');
 }
 function deleteCard(id){
@@ -488,125 +525,59 @@ function editCardCount(id){
  if(!document.getElementById('study').classList.contains('hidden'))startStudy();
 }
 function getStudyCards(){const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;const cards=db.cards.filter(c=>c.deck===deck).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));return {deck,cards};}
-function startStudy(){const {deck}=getStudyCards();recallDeck=deck;ensureLearning();nextCard();}
+function startStudy(){const {deck}=getStudyCards();if(recallDeck!==deck)studyBag=null;recallDeck=deck;ensureLearning();nextCard();}
 function persistStudyPosition(deck,n,cards){}
 function drawPageIndex(cards){}
 function togglePageIndex(){}
 function goToCard(i){}
-function tourBatchCards(deck,st){
- return db.cards.filter(c=>c.deck===deck&&Number(c.tourStage||0)===st.stage)
-  .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
-}
+function tourBatchCards(deck,st){return db.cards.filter(c=>c.deck===deck&&Number(c.basket)===st.stage).sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));}
 function renderStudyCard(card,index,total,st){
  const box=document.getElementById('studyCard');
- box.innerHTML=`<div class="label">${esc(deckName(card.deck))} · ${st.stage}. Kese</div><div class="face">${esc(card.front)}</div><div class="small">${st.stage}. Kese · Kart ${index+1}/${total}</div><div id="answer" class="answer hidden">${esc(card.back)}</div>`;
- const revealBtn=document.getElementById('revealBtn');
- if(revealBtn){revealBtn.textContent='Cevabı göster';revealBtn.disabled=false;revealBtn.classList.remove('hidden');}
+ box.onclick=()=>reveal();box.style.cursor='pointer';
+ box.innerHTML=`<div class="label">${esc(deckName(card.deck))} · ${st.stage}. Kese</div><div class="face">${esc(card.front)}</div><div class="small">Cevabı görmek için karta dokun</div><div id="answer" class="answer hidden">${esc(card.back)}</div>`;
+ const revealBtn=document.getElementById('revealBtn');if(revealBtn)revealBtn.classList.add('hidden');
  document.getElementById('studyPosition').textContent=`${index+1} / ${total}`;
  document.getElementById('studyMeta').textContent=deckName(card.deck);
- document.getElementById('studyMode').textContent='Bildim / Bilemedim';
+ document.getElementById('studyMode').textContent='Kese kapasitesi: '+basketCapacity(st.stage);
 }
 function nextCard(){
- ensureLearning();
- const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
- if(!cards.length){
-  current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';
-  document.getElementById('recallChoices').innerHTML='';
-  document.getElementById('studyCount').textContent='0 kart';renderLearningStatus();return;
+ ensureLearning();const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
+ if(!cards.length){current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
+ fillBasketQueues(deck);
+ const occupied=db.cards.filter(c=>c.deck===deck&&Number(c.basket)>=2);
+ const locked=Number(db.activeBasket?.[deck])||0;
+ if(locked>=2&&occupied.some(c=>Number(c.basket)===locked))studyBag=locked;
+ else{
+  if(locked>=2&&db.activeBasket)delete db.activeBasket[deck];
+  studyBag=null;
+  const stages=[...new Set(occupied.map(c=>Number(c.basket)))].sort((a,b)=>a-b);
+  studyBag=stages.find(n=>occupied.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))??null;
+  if(studyBag!==null){db.activeBasket=db.activeBasket||{};db.activeBasket[deck]=studyBag;}
  }
- const st=maviState(deck);
- let pool=tourBatchCards(deck,st);
- const nextStage=st.stage+1;
- const nextPool=db.cards.filter(c=>c.deck===deck&&Number(c.tourStage||0)===nextStage);
- if(st.stage===1&&nextPool.length>=basketCapacity(nextStage)){
-  st.stage=nextStage;st.cursor=0;st.failedIds=[];st.continueCounts={};pool=tourBatchCards(deck,st);
+ if(studyBag===null){
+  current=null;const queued=db.cards.filter(c=>c.deck===deck&&(Number(c.queuedBasket)>=2||c.startPool===true));
+  const partial=occupied.length?Math.min(...occupied.map(c=>Number(c.basket))):2;
+  box.innerHTML=`<div class="empty">${queued.length?'Başlangıç kesesinde yeni kartlar bekliyor; 2. kesede yer açılınca sıradaki iki kart alınacak.':'Keselerde çalışılacak kart yok.'}<br><br>En yakın kese: ${partial}. Kese · ${occupied.filter(c=>Number(c.basket)===partial).length}/${basketCapacity(partial)} kart</div>`;
+  document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='Kese beklemede';return;
  }
- if(!pool.length){
-  const following=st.stage+1;
-  const followingPool=db.cards.filter(c=>c.deck===deck&&Number(c.tourStage||0)===following);
-  if(followingPool.length>=basketCapacity(following)){
-   st.stage=following;st.cursor=0;st.failedIds=[];st.continueCounts={};pool=tourBatchCards(deck,st);
-  }else{
-   st.stage=1;st.cursor=0;st.failedIds=[];st.continueCounts={};pool=tourBatchCards(deck,st);
-  }
- }
- if(!pool.length){
-  current=null;box.innerHTML='<div class="empty">Şu anda çalışılacak kart yok.<br>Yeni kart eklediğinde ilk kese sırayla doldurulacak.</div>';
-  document.getElementById('revealBtn').classList.add('hidden');
-  document.getElementById('recallChoices').innerHTML='';
-  document.getElementById('studyCount').textContent='Kese beklemede';
-  renderLearningStatus();save();return;
- }
- if(st.cursor>=pool.length){
-  // Her tam deste turunda başa dön. Başarısız kartlar ve kart başına Devam Et sayaçları korunur.
-  st.cursor=0;
- }
- const index=st.cursor;
- current=pool[index];studyIndex=index;
- renderStudyCard(current,index,pool.length,st);
- document.getElementById('studyCount').textContent=`${pool.length} kart · Devam Et hedefi her kart için ayrı işler`;
- const failed=st.failedIds.includes(current.id);
- document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="paint-blue" onclick="markKnown()">✓ Bildim</button><button class="keep-white" onclick="${failed?'continueCard()':'markUnknown()'}">${failed?'Devam Et':'✕ Bilemedim'}</button></div>`;
- renderLearningStatus();
+ const stage=studyBag;
+ const pool=occupied.filter(c=>Number(c.basket)===stage).sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
+ current=pool[0];studyIndex=0;const st={stage};renderStudyCard(current,0,pool.length,st);
+ document.getElementById('studyCount').textContent=`${pool.length} kart · ${stage}. Kese`;
+ document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">← Önceki karta gönder</button><button class="study-action-forward" onclick="moveCurrent(1)">Sonraki karta gönder →</button></div>`;
+ const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${stage}. Kese · ${pool.length}/${basketCapacity(stage)} kart · Sonraki kese kapasitesi ${basketCapacity(stage+1)}`;
 }
-function answerCard(known){
- if(!current)return;
- const {deck}=getStudyCards(),st=maviState(deck),pool=tourBatchCards(deck,st);
- const index=pool.findIndex(c=>c.id===current.id);
- if(index<0)return;
- const card=current;
- card.count=(Number(card.count)||0)+1;
- card.tourRecallCount=(Number(card.tourRecallCount)||0)+1;
- if(known){
-  card.tourStage=st.stage+1;card.basket=st.stage+1;
-  card.basketRepeats=0;card.introduced=true;
-  st.failedIds=st.failedIds.filter(id=>id!==card.id);
-  delete st.continueCounts[card.id];
-  st.cursor=index;
- }else{
-  if(!st.failedIds.includes(card.id))st.failedIds.push(card.id);
-  if(db.learning.rewindContinue!==false){
-   // Açık: başarısız kart havuzunun ilk kartına hemen geri dön.
-   const firstFailed=pool.findIndex(c=>st.failedIds.includes(c.id));
-   st.cursor=firstFailed>=0?firstFailed:index+1;
-  }else{
-   // Kapalı: yeni kartları sırayla görmeye devam et; başarısız kart tur sonunda yeniden gelir.
-   st.cursor=index+1;
-  }
- }
- current=null;
- save();nextCard();
+function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
+function moveCurrent(direction){
+ if(!current)return;const card=current,from=Math.max(2,Number(card.basket)||2),to=Math.max(2,from+(direction>0?1:-1));
+ card.lastReviewedAt=Date.now();moveCardToBasket(card,to);current=null;save();nextCard();
 }
-function continueCard(){
- if(!current)return;
- const {deck}=getStudyCards(),st=maviState(deck),pool=tourBatchCards(deck,st);
- const index=pool.findIndex(c=>c.id===current.id);
- if(index<0||!st.failedIds.includes(current.id))return;
- const target=Math.min(50,Math.max(5,Math.floor(Number(db.learning.continueThreshold)||15)));
- const card=current;
- // Sayaç her iki geriye dönme ayarında da aynı şekilde artar.
- st.continueCounts[card.id]=(Number(st.continueCounts[card.id])||0)+1;
- const reached=st.continueCounts[card.id]>=target;
- if(reached){
-  card.tourStage=st.stage+1;card.basket=st.stage+1;card.basketRepeats=0;card.introduced=true;
-  st.failedIds=st.failedIds.filter(id=>id!==card.id);
-  delete st.continueCounts[card.id];
- }
- if(db.learning.rewindContinue!==false){
-  // Açık: yalnızca başarısız kartlar arasında dolaş; hedefe ulaşan kart havuzdan çıkar.
-  const remainingFailed=pool.filter(c=>c.id!==card.id&&st.failedIds.includes(c.id));
-  const nextFailed=remainingFailed.find(c=>pool.findIndex(x=>x.id===c.id)>index)||remainingFailed[0]||(!reached?card:null);
-  st.cursor=nextFailed?pool.findIndex(c=>c.id===nextFailed.id):0;
- }else{
-  // Kapalı: destenin doğal sırasını bozma. Hedefe ulaşan kart sonraki keseye taşınır.
-  st.cursor=index+1;
- }
- current=null;save();nextCard();
-}
-function markKnown(){answerCard(true)}
-function markUnknown(){answerCard(false)}
-function markActiveRecall(){markKnown()}
-function markForwardDone(){markKnown()}function beginMaviyeTest(){nextCard()}function markMaviye(){markKnown()}function markRecall(){markKnown()}function previousCard(){}
+function answerCard(known){moveCurrent(known?1:-1)}
+function continueCard(){moveCurrent(-1)}
+function markKnown(){moveCurrent(1)}
+function markUnknown(){moveCurrent(-1)}
+function markActiveRecall(){moveCurrent(1)}
+function markForwardDone(){moveCurrent(1)}function beginMaviyeTest(){nextCard()}function markMaviye(){moveCurrent(1)}function markRecall(){moveCurrent(1)}function previousCard(){moveCurrent(-1)}
 function reveal(){const a=document.getElementById('answer'),b=document.getElementById('revealBtn');if(a){a.classList.remove('hidden');if(b){b.textContent='Cevap gösterildi';b.disabled=true;}}}
 function exportData(){
  const blob=new Blob([JSON.stringify({...db,format:'kese-backup-v3',exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
@@ -714,7 +685,18 @@ function closeDeckCards(){
  const p=document.getElementById('selectedDeckCards');
  if(p){p.dataset.deck='';p.innerHTML='<div class="empty">Kartları görmek için bir deste seç.</div>';}
 }
-function renderBaskets(){const root=document.getElementById('basketOverview');if(!root)return;const picker=document.getElementById('basketDeckSelect');if(!db.decks.length){if(picker)picker.innerHTML='';root.innerHTML='<div class="empty">Henüz deste yok.</div>';return;}const selected=picker?.value;if(picker)picker.innerHTML=options(db.decks.some(d=>d.id===selected)?selected:db.decks[0].id);const d=db.decks.find(x=>x.id===(picker?.value||db.decks[0].id))||db.decks[0],st=maviState(d.id),cards=db.cards.filter(c=>c.deck===d.id);const maxStage=Math.max(2,...cards.map(c=>Number(c.tourStage||1)));const rows=Array.from({length:maxStage},(_,i)=>i+1).map(n=>{const count=cards.filter(c=>Number(c.tourStage||1)===n).length,cap=basketCapacity(n);return `<div class="basket-card"><div class="basket-head"><h3>${n}. Kese</h3><span class="basket-pill">${count} kart · ${cap} kapasite</span></div><div class="progress"><i style="width:${Math.min(100,count/cap*100)}%"></i></div><p class="basket-desc">${n===st.stage?'Şu anda çalışılıyor':n>st.stage?'Sırasını bekliyor':'Tamamlanan aşama'}</p></div>`}).join('');root.innerHTML=`<div class="basket-shell"><div class="basket-list">${rows}</div><p class="basket-waiting">Aktif: ${st.stage}. Kese</p><p class="small">Bildiklerin sonraki keseye geçer. Bilemediklerin aynı kesede kalır ve sıradaki turda yeniden çıkar. Kese kapasiteleri 100, 200, 400, 800... şeklinde artar.</p></div>`;}
+function renderBaskets(){
+ const root=document.getElementById('basketOverview');if(!root)return;const picker=document.getElementById('basketDeckSelect');
+ if(!db.decks.length){if(picker)picker.innerHTML='';root.innerHTML='<div class="empty">Henüz deste yok.</div>';return;}
+ const selected=picker?.value;if(picker)picker.innerHTML=options(db.decks.some(d=>d.id===selected)?selected:db.decks[0].id);
+ const d=db.decks.find(x=>x.id===(picker?.value||db.decks[0].id))||db.decks[0];fillBasketQueues(d.id);
+ const cards=db.cards.filter(c=>c.deck===d.id),startCount=cards.filter(c=>c.startPool===true||Number(c.queuedBasket)>=2).length,max=Math.max(7,...cards.map(c=>Number(c.basket||c.queuedBasket||2)));
+ const rows=Array.from({length:Math.max(6,max-1)},(_,i)=>i+2).map(n=>{
+  const active=cards.filter(c=>Number(c.basket)===n).length,cap=basketCapacity(n);
+  return `<div class="basket-card"><div class="basket-head"><h3>${n}. Kese</h3><span class="basket-pill">${active}/${cap} kart</span></div><div class="progress"><i style="width:${Math.min(100,active/cap*100)}%"></i></div><p class="basket-desc">${active===cap?'Kapasite dolu':active?'Çalışmaya hazır':'Boş'}</p></div>`;
+ }).join('');
+ root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. Alt keseler tamamlanmadan üst kesenin kuyruğu açılmaz. Başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Keseler sınırsızdır. Her sonraki kese öncekinin iki katı kapasitededir.</p><p class="small">2. kese: 2 kart · 3. kese: 4 kart · 4. kese: 8 kart · 5. kese: 16 kart · 6. kese: 32 kart · 7. kese: 64 kart. Önce en alt seviyedeki dolu kese çalışılır. Alt keseler boşalmadan üst kese kuyrukları açılmaz; başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div>`;
+}
 function renderDecks(){document.getElementById('deckList').innerHTML=db.decks.map(d=>{const n=db.cards.filter(c=>c.deck===d.id).length;return `<div class="item"><div style="min-width:150px;flex:1"><strong>${esc(d.name)}</strong><p>${n} kart</p></div><div class="row"><button class="ghost" onclick="renameDeck('${d.id}')">Adını değiştir</button><button class="danger" onclick="deleteDeck('${d.id}')">Desteyi sil</button></div></div>`;}).join('')||'<div class="empty">Henüz deste yok.</div>';}
 function renameDeck(id){const d=db.decks.find(x=>x.id===id);if(!d)return;const n=prompt('Yeni deste adı:',d.name);if(n===null)return;if(!n.trim())return alert('Deste adı boş olamaz.');d.name=n.trim();save()}
 function deleteDeck(id){
