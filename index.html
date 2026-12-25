@@ -388,22 +388,16 @@ function fillBasketQueues(deck){
  const deckCards=db.cards.filter(c=>c.deck===deck);
  db.activeBasket=db.activeBasket||{};
  const max=Math.max(7,...deckCards.map(c=>Math.max(Number(c.basket)||2,Number(c.queuedBasket)||2)))+1;
- // Kapasite koruması: taşan kartlar hedef kesenin kuyruğunda bekler.
+ // Kapasiteyi aşan kartlar hedef kesenin kuyruğunda kalır.
  for(let n=2;n<=max;n++){
   const active=deckCards.filter(c=>Number(c.basket)===n).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
   while(active.length>basketCapacity(n)){
    const c=active.pop();c.basket=0;c.tourStage=0;c.queuedBasket=n;c.startPool=false;
   }
  }
- // Bir kese çalışılmaya başladıysa, içindeki son kart da gönderilene kadar
- // çalışma sırası o kesede kalır. Kartı bilen kişi üst keseye geçer; bu,
- // aktif kesenin oturumunu yarıda kesmez.
  let locked=Number(db.activeBasket[deck])||0;
- if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){
-  delete db.activeBasket[deck];locked=0;
- }
- // Önceden hedeflenmiş kartlar hedef kesede yer oldukça aktarılır.
- // Alt kesedeki kısmi kartlar, bilinen kartın üst keseye geçmesini engellemez.
+ if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){delete db.activeBasket[deck];locked=0;}
+ // Kuyruktaki kartlar yalnızca hedef kesede gerçek kapasite boşluğu varsa yerleşir.
  for(let n=2;n<=max;n++){
   let occupied=deckCards.filter(c=>Number(c.basket)===n).length;
   const waiting=deckCards.filter(c=>Number(c.queuedBasket)===n)
@@ -412,21 +406,32 @@ function fillBasketQueues(deck){
    const c=waiting.shift();c.basket=n;c.tourStage=n;c.startPool=false;delete c.queuedBasket;occupied++;
   }
  }
- // Aktif kese hâlâ kart içeriyorsa başka bir keseye veya başlangıç havuzuna geçme.
- if(locked>=2&&deckCards.some(c=>Number(c.basket)===locked))return;
- delete db.activeBasket[deck];
- // Aktif oturum yoksa tam dolu keselerden en alt seviyedekini seç.
+ // Herhangi bir kese dolduysa çalışma sırası dolu keseye geçer.
+ // Birden fazla dolu kese varsa en alt seviyedeki önce çalışılır.
  const full=[];
  for(let n=2;n<=max;n++)if(deckCards.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))full.push(n);
  if(full.length){db.activeBasket[deck]=Math.min(...full);return;}
- // Hiç dolu/aktif kese yoksa başlangıç havuzu 2. kesedeki boş yerleri doldurur.
- let occupied2=deckCards.filter(c=>Number(c.basket)===2).length;
+ // Başka dolu kese yoksa mevcut kese tamamen boşalana kadar onda kal.
+ if(locked>=2&&deckCards.some(c=>Number(c.basket)===locked)){db.activeBasket[deck]=locked;return;}
+ delete db.activeBasket[deck];
+ // Aktif kese yoksa önce başlangıç havuzundan 2. kesenin boş yerini doldur.
+ // Böylece başlangıç kartları beklemede kalıp çalışma ekranını kilitlemez.
+ // 2. kese dolu değilse yalnızca kapasitesi kadar (en fazla 2) kart alınır.
  const starters=deckCards.filter(c=>c.startPool===true)
   .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
- while(occupied2<basketCapacity(2)&&starters.length){
-  const c=starters.shift();c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;occupied2++;
+ let occupied2=deckCards.filter(c=>Number(c.basket)===2).length;
+ if(starters.length&&occupied2<basketCapacity(2)){
+  while(occupied2<basketCapacity(2)&&starters.length){
+   const c=starters.shift();c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;occupied2++;
+  }
+  db.activeBasket[deck]=2;
+  return;
  }
- if(occupied2>=basketCapacity(2))db.activeBasket[deck]=2;
+ // Başlangıç havuzu boşsa veya 2. kesede yer yoksa, aktif statüsü kaybolmuş
+ // kısmi keselerden en alt seviyedekini yeniden aktif et.
+ const partialStages=[...new Set(deckCards.filter(c=>Number(c.basket)>=2).map(c=>Number(c.basket)))].sort((a,b)=>a-b);
+ if(partialStages.length){db.activeBasket[deck]=partialStages[0];return;}
+ delete db.activeBasket[deck];
 }
 function moveCardToBasket(card,target){
  const deck=card.deck;target=Math.max(2,Math.floor(target));
@@ -693,9 +698,9 @@ function renderBaskets(){
  const cards=db.cards.filter(c=>c.deck===d.id),startCount=cards.filter(c=>c.startPool===true||Number(c.queuedBasket)>=2).length,max=Math.max(7,...cards.map(c=>Number(c.basket||c.queuedBasket||2)));
  const rows=Array.from({length:Math.max(6,max-1)},(_,i)=>i+2).map(n=>{
   const active=cards.filter(c=>Number(c.basket)===n).length,cap=basketCapacity(n);
-  return `<div class="basket-card"><div class="basket-head"><h3>${n}. Kese</h3><span class="basket-pill">${active}/${cap} kart</span></div><div class="progress"><i style="width:${Math.min(100,active/cap*100)}%"></i></div><p class="basket-desc">${active===cap?'Kapasite dolu':active?'Çalışmaya hazır':'Boş'}</p></div>`;
+  return `<div class="basket-card"><div class="basket-head"><h3>${n}. Kese</h3><span class="basket-pill">${active}/${cap} kart</span></div><div class="progress"><i style="width:${Math.min(100,active/cap*100)}%"></i></div><p class="basket-desc">${active===0?'Boş':Number(db.activeBasket?.[d.id])===n?'Şu anda çalışılıyor':''}</p></div>`;
  }).join('');
- root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. Alt keseler tamamlanmadan üst kesenin kuyruğu açılmaz. Başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Keseler sınırsızdır. Her sonraki kese öncekinin iki katı kapasitededir.</p><p class="small">2. kese: 2 kart · 3. kese: 4 kart · 4. kese: 8 kart · 5. kese: 16 kart · 6. kese: 32 kart · 7. kese: 64 kart. Önce en alt seviyedeki dolu kese çalışılır. Alt keseler boşalmadan üst kese kuyrukları açılmaz; başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div>`;
+ root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. Alt keseler tamamlanmadan üst kesenin kuyruğu açılmaz. Başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Keseler sınırsızdır. Her sonraki kese öncekinin iki katı kapasitededir.</p><p class="small">2. kese: 2 kart · 3. kese: 4 kart · 4. kese: 8 kart · 5. kese: 16 kart · 6. kese: 32 kart · 7. kese: 64 kart. Dolu bir kese varsa çalışma sırası en alt seviyedeki dolu keseye geçer. Başka kese dolmazsa mevcut kese boşalana kadar çalışılır; başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div>`;
 }
 function renderDecks(){document.getElementById('deckList').innerHTML=db.decks.map(d=>{const n=db.cards.filter(c=>c.deck===d.id).length;return `<div class="item"><div style="min-width:150px;flex:1"><strong>${esc(d.name)}</strong><p>${n} kart</p></div><div class="row"><button class="ghost" onclick="renameDeck('${d.id}')">Adını değiştir</button><button class="danger" onclick="deleteDeck('${d.id}')">Desteyi sil</button></div></div>`;}).join('')||'<div class="empty">Henüz deste yok.</div>';}
 function renameDeck(id){const d=db.decks.find(x=>x.id===id);if(!d)return;const n=prompt('Yeni deste adı:',d.name);if(n===null)return;if(!n.trim())return alert('Deste adı boş olamaz.');d.name=n.trim();save()}
