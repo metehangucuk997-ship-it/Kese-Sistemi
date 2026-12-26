@@ -247,6 +247,7 @@ input::placeholder,textarea::placeholder{color:#929CAB}
 <section id="study" class="view hidden">
 <div class="study">
 <div class="row between"><div><h2>Çalışma oturumu</h2><div class="muted" id="studyMeta">Deste seçilmedi</div></div><select id="studyDeck" style="max-width:190px" onchange="startStudy()"></select></div>
+<div class="panel sectiongap" style="padding:12px"><div class="row between"><div><strong>Serbest Mod</strong><div class="small">Tekrar zamanı beklemeden seçtiğin fanustaki kartları sınırsız çalış.</div></div><button class="secondary" id="freeModeToggle" onclick="toggleFreeMode()">Serbest Modu Aç</button></div><div id="freeModeControls" class="row sectiongap hidden"><select id="freeBasketSelect" aria-label="Serbest mod fanusu" onchange="setFreeBasket(this.value)"></select><button class="ghost" onclick="startFreeMode()">Fanusu çalış</button></div></div>
 <div class="row sectiongap" style="align-items:end">
  <div class="small" id="studyPosition"></div>
 </div>
@@ -314,7 +315,7 @@ function readKeseState(){return new Promise((resolve,reject)=>{const tx=idb.tran
 function readPendingSync(){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readonly'),r=tx.objectStore(IDB_STORE).get('syncMeta');r.onsuccess=()=>resolve(!!r.result?.pending);r.onerror=()=>reject(r.error);});}
 function writeKeseState(data,pending){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readwrite'),store=tx.objectStore(IDB_STORE);store.put({id:'main',data});if(typeof pending==='boolean')store.put({id:'syncMeta',pending});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi.'));});}
 let db=fresh(),current=null,studyIndex=0,answered=0,reviewWakeTimer=null;
-let recallDeck=null,studyBag=null;
+let recallDeck=null,studyBag=null,freeMode=false,freeBasketStep=0,freeCards=[],freeIndex=0;
 let selectedCardIds=new Set();
 
 function setSyncStatus(message){const el=document.getElementById('syncStatus');if(el)el.textContent=message;}
@@ -452,6 +453,23 @@ async function pollCloudChanges(){
  }catch(error){console.error('Bulut kontrol hatası:',error);setSyncStatus('Senkronizasyon kontrol edilemedi');}
 }
 
+function migrateAdvancedBasketsTo15Minutes(){
+ const marker='reviewFanusReset_20261226_v1';
+ if(db[marker])return false;
+ let changed=0;const now=Date.now();
+ for(const c of db.cards){
+  const step=reviewStepOf(c);
+  // 1 günlük fanus (step 1) korunur. 3 gün ve üzerindeki tüm fanuslar 15 dk fanusuna döner.
+  if(step>1){
+   c.reviewStep=0;c.reviewDueAt=now+REVIEW_INTERVALS[0];c.basket=2;c.tourStage=2;
+   c.reviewLapse=false;delete c.reviewReturnStep;changed++;
+  }
+ }
+ db[marker]=true;
+ if(changed)console.info(`KESE: ${changed} kart 15 dk fanusuna taşındı; 1 günlük kartlar korundu.`);
+ return true;
+}
+
 async function initializeStorage(){
  const screen=document.getElementById('storageLoading');
  try{
@@ -473,6 +491,8 @@ async function initializeStorage(){
   storageMode='localstorage';db=loadLegacy()||fresh();
   alert('IndexedDB açılamadı. Uygulama geçici olarak eski tarayıcı hafızasını kullanacak. Tarayıcı ayarlarını kontrol et.');
  }
+ const migrationApplied=migrateAdvancedBasketsTo15Minutes();
+ if(migrationApplied)save();
  renderAll();
  if(screen)screen.remove();
  try{
@@ -704,8 +724,37 @@ function scheduleReviewWake(cards){
  const delay=Math.max(50,nextAt-Date.now());
  reviewWakeTimer=setTimeout(()=>{reviewWakeTimer=null;const activeStudy=document.getElementById('study');if(document.visibilityState==='visible'&&activeStudy&&!activeStudy.classList.contains('hidden')&&!current)nextCard();},Math.min(delay,2147483647));
 }
+function updateFreeModeControls(){
+ const panel=document.getElementById('freeModeControls'),toggle=document.getElementById('freeModeToggle'),select=document.getElementById('freeBasketSelect');
+ if(panel)panel.classList.toggle('hidden',!freeMode);
+ if(toggle)toggle.textContent=freeMode?'Serbest Modu Kapat':'Serbest Modu Aç';
+ if(select){const old=String(freeBasketStep);select.innerHTML=REVIEW_LABELS.map((label,i)=>`<option value="${i}" ${i===freeBasketStep?'selected':''}>${label}</option>`).join('');select.value=old;}
+}
+function toggleFreeMode(){
+ freeMode=!freeMode;clearReviewWake();updateFreeModeControls();
+ if(freeMode){const sel=document.getElementById('freeBasketSelect');if(sel)freeBasketStep=Number(sel.value)||0;startFreeMode();}
+ else{freeCards=[];freeIndex=0;nextCard();}
+}
+function setFreeBasket(value){freeBasketStep=Math.max(0,Math.min(7,Number(value)||0));if(freeMode)startFreeMode();}
+function startFreeMode(){
+ if(!freeMode)freeMode=true;
+ updateFreeModeControls();
+ const {deck,cards}=getStudyCards();freeCards=cards.filter(c=>reviewStepOf(c)===freeBasketStep).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+ freeIndex=0;showFreeCard();
+}
+function showFreeCard(){
+ const box=document.getElementById('studyCard');
+ if(!freeCards.length){current=null;box.innerHTML=`<div class="empty">${REVIEW_LABELS[freeBasketStep]} fanusunda kart yok.</div>`;document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';document.getElementById('studyMode').textContent='Serbest Mod';return;}
+ if(freeIndex>=freeCards.length)freeIndex=0;
+ current=freeCards[freeIndex];renderStudyCard(current,freeIndex,freeCards.length,{stage:freeBasketStep+2,reviewLabel:REVIEW_LABELS[freeBasketStep]});
+ document.getElementById('studyCount').textContent=`${freeCards.length} kart · Serbest Mod`;
+ document.getElementById('studyMode').textContent='Serbest çalışma · tekrar zamanı değiştirilmez';
+ document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">Bilemedim</button><button class="study-action-forward" onclick="moveCurrent(1)">Bildim</button></div><p class="small" style="text-align:center;margin-top:8px">Serbest Mod: Her iki buton da sonraki karta geçer. Kartın fanusu ve tekrar tarihi değişmez.</p>`;
+ const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`Serbest Mod · ${REVIEW_LABELS[freeBasketStep]} · ${freeCards.length} kart`;
+}
 function nextCard(){
  ensureLearning();
+ if(freeMode){startFreeMode();return;}
  const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
  if(!cards.length){clearReviewWake();current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
  const now=Date.now();
@@ -723,9 +772,11 @@ function nextCard(){
  document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">Bilemedim</button><button class="study-action-forward" onclick="moveCurrent(1)">Bildim</button></div><p class="small" style="text-align:center;margin-top:8px">Bilemedim: 15 dk fanusuna döner · Bildim: bir sonraki fanusa geçer</p>`;
  const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${REVIEW_LABELS[step]} · ${due.length} kartın tekrarı hazır`;
 }
+
 function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
 function moveCurrent(direction){
  if(!current)return;
+ if(freeMode){freeIndex=(freeIndex+1)%Math.max(1,freeCards.length);showFreeCard();return;}
  const card=current,now=Date.now(),seen=Math.max(0,Number(card.reviewCount)||0);
  let step=reviewStepOf(card);
  if(direction>0){
@@ -897,7 +948,7 @@ function options(selected){return db.decks.map(d=>`<option value="${d.id}" ${d.i
 function fillSelects(){['studyDeck','cardDeck','basketDeckSelect'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const old=el.value;el.innerHTML=options(old||'default');if(!db.decks.some(d=>d.id===el.value))el.selectedIndex=0})}
 function applyTheme(){document.body.classList.toggle('dark',db.theme==='dark');const b=document.getElementById('themeToggle');if(b)b.textContent=db.theme==='dark'?'☀ Açık tema':'☾ Koyu tema';}
 function toggleTheme(){db.theme=db.theme==='dark'?'light':'dark';applyTheme();save();}
-function renderAll(){ensureBatches();ensureLearning();applyTheme();fillSelects();renderHome();renderCards();renderDecks();renderBaskets();renderLearningStatus();renderBasketSettings()}
+function renderAll(){ensureBatches();ensureLearning();applyTheme();fillSelects();updateFreeModeControls();renderHome();renderCards();renderDecks();renderBaskets();renderLearningStatus();renderBasketSettings()}
 function showTab(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));renderAll();if(id==='study')startStudy()}
 // Tarayıcı sekmesi/penceresi kapatılırken yerel değişiklikler için yerleşik uyarıyı göster.
 // Tarayıcılar bu uyarının metnini ve düğmelerini kendileri belirler; özel bir buton eklenemez.
