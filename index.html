@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17191d">
+<meta name="theme-color" content="#172554">
 <title>KESE v16.0 | Kese + Active Recall</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -71,149 +71,99 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #syncStatus{font-size:12px;color:#cbd5f5;white-space:nowrap}
 @media(max-width:520px){header{align-items:flex-start;flex-direction:column}#syncStatus{white-space:normal}}
 
-.interval-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-top:14px}
-.interval-card{background:var(--panel,rgba(255,255,255,.04));border:1px solid var(--line,#334155);border-radius:14px;padding:12px}
-.interval-card strong{display:block;font-size:18px}.interval-card span{color:var(--muted);font-size:13px}
-
-/* KESE Midnight & Ivory: color-vision-friendly, high contrast, color-independent labels */
-:root{--bg:#f4f6f8;--panel:#ffffff;--ink:#17243a;--muted:#46566d;--line:#c7d0dc;--blue:#006da8;--blue2:#e1edf5;--green:#245b78;--red:#8a3444;--amber:#805400;--shadow:0 10px 26px rgba(23,36,58,.08);--field:#fff;--soft:#f5f1e8}
-body.dark{--bg:#101827;--panel:#1b2940;--ink:#f4f6fa;--muted:#c1ccda;--line:#46566d;--blue:#83c7ec;--blue2:#263d55;--green:#9bc9df;--red:#ffb0b8;--amber:#f4d28a;--shadow:0 10px 26px rgba(0,0,0,.25);--field:#142137;--soft:#24334a}
-body{letter-spacing:0;font-size:16px;font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-weight:450}
-header{background:#17243a;padding-top:16px;padding-bottom:16px}
-header small{color:#e1e8f0}
-#syncStatus{color:#e1e8f0}
-main{max-width:980px;margin:24px auto;padding-bottom:56px}
-.tabs{gap:7px;padding-bottom:18px}
-.tabs button{border-radius:12px;padding:10px 14px}
-.tabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
-.panel,.stat,.cardbox{border-radius:20px}
-.panel{padding:20px}
-.basket-shell{padding:4px!important;border-radius:18px!important}
-.basket-card{background:var(--soft);border-color:var(--line);padding:18px;border-radius:18px}
-.basket-head{margin-bottom:8px}
-.basket-head h3{font-size:17px;letter-spacing:0}
-.basket-pill,.pill{background:var(--blue2);color:var(--blue);font-weight:750}
-.basket-desc{max-width:720px;line-height:1.5}
-.interval-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:13px}
-.interval-card{background:var(--panel);border-color:var(--line);padding:13px 14px;border-radius:14px;min-height:91px}
-.interval-card strong{font-size:17px;margin-bottom:7px;color:var(--ink)}
-.interval-card span{display:block;font-size:12px;line-height:1.4}
-.interval-card .due-count{font-size:13px;font-weight:750;color:var(--blue);margin-top:3px}
-button{border-radius:12px}
-button.secondary{background:var(--blue2);color:var(--blue)}
-.progress i{background:var(--green)}
-.study-action-forward{background:#006da8!important}
-.study-action-repeat{background:#805400!important}
-.rating .good{background:#dceee8;color:#145b4d}
-.rating .easy{background:#e3f0ed;color:#145b4d}
-.rating .hard{background:#f5ecd9;color:#704b12}
-.rating .again{background:#f8e5e7;color:#873440}
-body.dark .rating .good,body.dark .rating .easy{background:#20483f;color:#a9f0d8}
-body.dark .rating .hard{background:#493b25;color:#f4d28c}
-body.dark .rating .again{background:#4b2b32;color:#ffb4b9}
-body.dark .auth-card{background:#142526;color:#e8f4ef}
-body.dark .auth-card p{color:#b1c6be}
-body.dark .import-area{background:#102020;border-color:#385650}
-body.dark .import-area p{color:#b1c6be}
-@media(max-width:700px){main{margin-top:14px}.panel{padding:16px}.interval-grid{grid-template-columns:repeat(2,minmax(0,1fr))}header{gap:10px}}
-@media(max-width:390px){.interval-card{padding:11px}.interval-card strong{font-size:16px}}
-
-
-/* Aralıklı tekrar: fanus görünümü */
-.basket-shell{padding:18px!important}
-.pouch-rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;position:relative;margin:20px 2px 18px}
-.pouch-rail:before{content:"";position:absolute;left:5%;right:5%;top:0;height:3px;background:#46566d;border-radius:4px}
-.pouch-unit{min-width:0;text-align:center;position:relative;padding-top:3px}
-.pouch-cord{height:13px;width:2px;background:#46566d;margin:0 auto}
-.pouch-vessel{height:82px;max-width:82px;margin:0 auto 7px;position:relative;overflow:hidden;border:2px solid #46566d;border-top:5px solid #17243a;border-radius:15px 15px 30px 30px;background:#e1edf5;display:flex;align-items:center;justify-content:center}
-.pouch-fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(180deg,#83c7ec,#006da8);border-radius:4px 4px 0 0;min-height:0}.pouch-vessel-count{position:relative;z-index:1;font-size:13px;font-weight:800;color:#17243a;background:#ffffff;border:1px solid #46566d;padding:3px 5px;border-radius:7px;white-space:nowrap}body.dark .pouch-vessel{background:#263d55;border-color:#c1ccda}body.dark .pouch-vessel-count{color:#17243a;background:#ffffff;border:1px solid #46566d}
-.pouch-count{font-weight:750;font-size:15px;display:block;color:var(--ink)}
-.pouch-label{font-size:12px;color:var(--ink);line-height:1.25;display:block;min-height:20px;font-weight:750}.pouch-ready{font-size:11px;color:var(--muted);font-weight:700;display:block;margin-top:3px;line-height:1.25}.pouch-ready strong{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
-.interval-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:10px}
-.interval-card{padding:12px 13px;border-radius:13px}
-.interval-card strong{font-size:16px}
-.interval-card span{display:block;margin-top:3px}
-.interval-card .due-count{font-weight:700;color:var(--green);font-size:13px}
-.basket-desc{font-size:13px;line-height:1.45}
-@media(max-width:650px){
- .pouch-rail{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
- .pouch-rail:before{display:none}
- .pouch-vessel{height:68px}
+/* Kese görseli: yalnızca Keseler sayfasının sunumu */
+#basketOverview .basket-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(112px,1fr));
+  gap:14px;
+  align-items:end;
 }
-
-
-/* GRAPHITE THEME: koyu dış yüzey, yüksek kontrastlı metinler ve belirgin öğrenme alanları */
-:root,body.dark{--bg:#17191d;--panel:#24282e;--ink:#f2f4f7;--muted:#c2c8d0;--line:#505862;--blue:#1684b8;--blue2:#263d4b;--green:#8bc6b0;--red:#e58c91;--amber:#d5a34a;--shadow:0 10px 28px rgba(0,0,0,.28);--field:#20252b;--soft:#2b3037}
-body{background:var(--bg);color:var(--ink)}
-header{background:#101215;color:#f7f8fa;border-bottom:1px solid #414850}
-header small,#syncStatus{color:#d3d8df}
-main{color:var(--ink)}
-.panel,.stat,.cardbox,.basket-card,.interval-card,.card-row,.card-selectbar{background:var(--panel);border-color:var(--line);color:var(--ink)}
-.tabs button{color:#d0d5dc;border-color:#626b75}
-.tabs button.active{background:#1684b8;border-color:#1684b8;color:#fff}
-.studycard{background:#303740;border:1px solid #65717d;color:#f5f7fa}
-.studycard .label,.studycard .small{color:#d0d7df}
-.studycard .face,.studycard .answer{color:#fff}
-.basket-pill,.pill{background:#314451;color:#d9effa}
-.basket-desc,.basket-waiting,.interval-card span,.small,.muted{color:#c2c8d0}
-.interval-card .due-count{color:#a9d8ee}
-.progress{background:#414952}.progress i{background:#79bda7}
-.pouch-rail:before,.pouch-cord{background:#79838e}
-.pouch-vessel{background:#39434e;border-color:#9ba7b2;border-top-color:#111519}
-.pouch-fill{background:linear-gradient(180deg,#a6d5e8,#398eb5)}
-.pouch-vessel-count{color:#111820;background:#f4f6f8;border-color:#aab4bf}
-.pouch-count,.pouch-label{color:#f1f3f6}.pouch-ready{color:#cbd2da}.pouch-ready strong{color:#fff}
-.study-action-repeat{background:#a66b22!important;color:#fff!important}
-.study-action-forward{background:#087eae!important;color:#fff!important}
-button.secondary{background:#344451;color:#e4f1f7;border:1px solid #61717d}
-button.ghost{color:#d1d7de;border-color:#65707b}
-input,textarea,select{background:var(--field);color:var(--ink);border-color:var(--line)}
-.note{background:#3b3323;border-color:#8c713e;color:#f4dfb1}
-.import-area{background:#252b31;border-color:#65717d}.import-area p{color:#c2c8d0}
-.auth-card{background:#252b31;color:#f2f4f7}.auth-card p{color:#c2c8d0}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-
-
-/* KESE v16.0 | Uzay grisi + mavi/kehribar erişilebilir palet */
-:root, body.dark{
-  --bg:#1C1E24; --panel:#262932; --ink:#F1F3F5; --muted:#B8C0CC;
-  --line:#4B5263; --blue:#3B9EE8; --blue2:#243A4D; --green:#4DA6E8;
-  --red:#E06C75; --amber:#E5A93C; --field:#20232A; --soft:#2C303A;
-  --shadow:0 10px 28px rgba(0,0,0,.30);
+#basketOverview .basket-card.basket-vessel-card{
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  padding:4px 4px 8px;
+  border-radius:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  min-width:0;
 }
-html,body{background:var(--bg);color:var(--ink)}
-header{background:#14161A;color:#F1F3F5;border-bottom:1px solid #3A3F4B}
-header small,#syncStatus{color:#B8C0CC}
-main{color:var(--ink)}
-.panel,.stat,.cardbox,.basket-card,.interval-card,.card-row,.card-selectbar{
-  background:var(--panel);border-color:var(--line);color:var(--ink)
+#basketOverview .basket-vessel-card .basket-head{
+  display:block;
+  margin:0 0 7px;
+  width:100%;
 }
-.tabs button{color:var(--muted);border-color:var(--line)}
-.tabs button.active{background:var(--blue);border-color:var(--blue);color:#FFFFFF}
-.studycard{background:#30343F;border:1px solid #5A6275;color:#F1F3F5}
-.studycard .label,.studycard .small{color:#B8C0CC}
-.studycard .face,.studycard .answer{color:#FFFFFF}
-.study-action-forward{background:#2374B0!important;border:1px solid #54B0F3!important;color:#FFFFFF!important}
-.study-action-repeat{background:#B87B14!important;border:1px solid #F2BE5C!important;color:#FFFFFF!important}
-button.secondary{background:var(--blue2);color:#DCEEFF;border:1px solid #42617A}
-button.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
-button.danger{background:#492B32;color:#FFD9DC;border:1px solid var(--red)}
-input,textarea,select{background:var(--field);color:var(--ink);border-color:var(--line)}
-input::placeholder,textarea::placeholder{color:#929CAB}
-.basket-pill,.pill{background:var(--blue2);color:#C9E7FF}
-.basket-desc,.basket-waiting,.interval-card span,.small,.muted{color:var(--muted)}
-.interval-card .due-count{color:var(--amber)}
-.progress{background:#3A3F4B}.progress i{background:var(--green)}
-.pouch-rail:before,.pouch-cord{background:#7D8797}
-.pouch-vessel{background:#243A4D;border-color:#8CA0B8;border-top-color:#14161A}
-.pouch-fill{background:linear-gradient(180deg,#75C5F5,#2374B0)}
-.pouch-vessel-count{color:#14161A;background:#F1F3F5;border-color:#B8C0CC}
-.pouch-count,.pouch-label{color:var(--ink)}.pouch-ready{color:var(--muted)}.pouch-ready strong{color:#FFFFFF}
-.note{background:#40351F;border:1px solid #A98237;color:#FFE3A6}
-.import-area{background:#252932;border-color:#5A6275}.import-area p{color:var(--muted)}
-.auth-card{background:#262932;color:var(--ink);border:1px solid var(--line)}.auth-card p{color:var(--muted)}
-#storageLoading{background:#1C1E24!important;color:#F1F3F5!important}
-:focus-visible{outline:3px solid #F2BE5C;outline-offset:2px}
+#basketOverview .basket-vessel-card .basket-head h3{
+  font-size:13px;
+  font-weight:700;
+}
+#basketOverview .basket-vessel-card .basket-pill{display:none}
+#basketOverview .basket-vessel{
+  position:relative;
+  width:72px;
+  height:82px;
+  overflow:hidden;
+  border:2px solid #91a8bd;
+  border-top:3px solid #a8bacb;
+  border-radius:13px 13px 30px 30px / 9px 9px 28px 28px;
+  background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 24%,rgba(255,255,255,.10) 52%,rgba(0,0,0,.08));
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.035),0 4px 9px rgba(0,0,0,.12);
+}
+#basketOverview .basket-vessel:before{
+  content:"";
+  position:absolute;
+  left:7px;right:7px;top:5px;height:5px;
+  border-radius:50%;
+  background:rgba(210,226,240,.22);
+  z-index:3;
+}
+#basketOverview .basket-vessel-fill{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:var(--fill,0%);
+  background:linear-gradient(180deg,#77c9f4 0%,#369bd8 58%,#2374b0 100%);
+  border-top:2px solid rgba(210,239,255,.75);
+  transition:height .25s ease;
+}
+#basketOverview .basket-vessel-count{
+  position:absolute;
+  z-index:4;
+  left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  min-width:36px;
+  padding:4px 7px;
+  border-radius:7px;
+  color:#152333;
+  background:#f5f7fa;
+  border:1px solid rgba(255,255,255,.85);
+  font-size:12px;
+  line-height:1.1;
+  font-weight:800;
+  box-shadow:0 1px 4px rgba(0,0,0,.16);
+}
+#basketOverview .basket-vessel-status{
+  min-height:17px;
+  margin-top:7px;
+  font-size:11px;
+  line-height:1.25;
+  font-weight:650;
+  color:var(--muted);
+}
+#basketOverview .basket-vessel-status.is-active{color:var(--blue)}
+#basketOverview .basket-vessel-status.is-empty{color:var(--muted)}
+#basketOverview .basket-vessel-capacity{
+  margin-top:3px;
+  font-size:11px;
+  color:var(--ink);
+  font-weight:650;
+}
+#basketOverview .basket-vessel-card .progress{display:none}
+@media(max-width:520px){
+  #basketOverview .basket-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #basketOverview .basket-vessel{width:64px;height:76px}
+}
 
 </style>
 </head>
@@ -247,7 +197,6 @@ input::placeholder,textarea::placeholder{color:#929CAB}
 <section id="study" class="view hidden">
 <div class="study">
 <div class="row between"><div><h2>Çalışma oturumu</h2><div class="muted" id="studyMeta">Deste seçilmedi</div></div><select id="studyDeck" style="max-width:190px" onchange="startStudy()"></select></div>
-<div class="panel sectiongap" style="padding:12px"><div class="row between"><div><strong>Serbest Mod</strong><div class="small">Tekrar zamanı beklemeden seçtiğin fanustaki kartları sınırsız çalış.</div></div><button class="secondary" id="freeModeToggle" onclick="toggleFreeMode()">Serbest Modu Aç</button></div><div id="freeModeControls" class="row sectiongap hidden"><select id="freeBasketSelect" aria-label="Serbest mod fanusu" onchange="setFreeBasket(this.value)"></select><button class="ghost" onclick="startFreeMode()">Fanusu çalış</button></div></div>
 <div class="row sectiongap" style="align-items:end">
  <div class="small" id="studyPosition"></div>
 </div>
@@ -314,8 +263,8 @@ function openKeseDB(){return new Promise((resolve,reject)=>{
 function readKeseState(){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readonly'),r=tx.objectStore(IDB_STORE).get('main');r.onsuccess=()=>resolve(r.result?.data||null);r.onerror=()=>reject(r.error);});}
 function readPendingSync(){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readonly'),r=tx.objectStore(IDB_STORE).get('syncMeta');r.onsuccess=()=>resolve(!!r.result?.pending);r.onerror=()=>reject(r.error);});}
 function writeKeseState(data,pending){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readwrite'),store=tx.objectStore(IDB_STORE);store.put({id:'main',data});if(typeof pending==='boolean')store.put({id:'syncMeta',pending});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi.'));});}
-let db=fresh(),current=null,studyIndex=0,answered=0,reviewWakeTimer=null;
-let recallDeck=null,studyBag=null,freeMode=false,freeBasketStep=0,freeCards=[],freeIndex=0;
+let db=fresh(),current=null,studyIndex=0,answered=0;
+let recallDeck=null,studyBag=null;
 let selectedCardIds=new Set();
 
 function setSyncStatus(message){const el=document.getElementById('syncStatus');if(el)el.textContent=message;}
@@ -453,23 +402,6 @@ async function pollCloudChanges(){
  }catch(error){console.error('Bulut kontrol hatası:',error);setSyncStatus('Senkronizasyon kontrol edilemedi');}
 }
 
-function migrateAdvancedBasketsTo15Minutes(){
- const marker='reviewFanusReset_20261226_v1';
- if(db[marker])return false;
- let changed=0;const now=Date.now();
- for(const c of db.cards){
-  const step=reviewStepOf(c);
-  // 1 günlük fanus (step 1) korunur. 3 gün ve üzerindeki tüm fanuslar 15 dk fanusuna döner.
-  if(step>1){
-   c.reviewStep=0;c.reviewDueAt=now+REVIEW_INTERVALS[0];c.basket=2;c.tourStage=2;
-   c.reviewLapse=false;delete c.reviewReturnStep;changed++;
-  }
- }
- db[marker]=true;
- if(changed)console.info(`KESE: ${changed} kart 15 dk fanusuna taşındı; 1 günlük kartlar korundu.`);
- return true;
-}
-
 async function initializeStorage(){
  const screen=document.getElementById('storageLoading');
  try{
@@ -491,8 +423,6 @@ async function initializeStorage(){
   storageMode='localstorage';db=loadLegacy()||fresh();
   alert('IndexedDB açılamadı. Uygulama geçici olarak eski tarayıcı hafızasını kullanacak. Tarayıcı ayarlarını kontrol et.');
  }
- const migrationApplied=migrateAdvancedBasketsTo15Minutes();
- if(migrationApplied)save();
  renderAll();
  if(screen)screen.remove();
  try{
@@ -520,11 +450,6 @@ function deckBasketThreshold(deck){return basketThreshold()}
 function ensureBatches(){
  db.basketSettings=db.basketSettings||{};db.unlockedBaskets=db.unlockedBaskets||{};db.studyPositions=db.studyPositions||{};
  db.cards.forEach((c,i)=>{
-  if(!Number.isInteger(Number(c.reviewStep)))c.reviewStep=Math.max(0,Math.min(7,(Number(c.basket)||2)-2));
-  if(!Number.isFinite(Number(c.reviewDueAt)))c.reviewDueAt=Date.now();
-  if(!Number.isFinite(Number(c.reviewCount)))c.reviewCount=Math.max(0,Number(c.reviewStep)||0);
-  if(c.reviewLapse!==true){delete c.reviewReturnStep;}else if(!Number.isInteger(Number(c.reviewReturnStep)))c.reviewReturnStep=Math.max(1,Number(c.reviewStep)||1);
-  c.reviewCount=Math.max(0,Math.floor(Number(c.reviewCount)||0));
   c.count=Math.max(0,Math.floor(Number(c.count)||0));
   if(!Number.isFinite(Number(c.order)))c.order=Number(c.created)||i;
   if(c.startPool===true){c.basket=0;c.tourStage=0;delete c.queuedBasket;}
@@ -558,22 +483,16 @@ function fillBasketQueues(deck){
  const deckCards=db.cards.filter(c=>c.deck===deck);
  db.activeBasket=db.activeBasket||{};
  const max=Math.max(7,...deckCards.map(c=>Math.max(Number(c.basket)||2,Number(c.queuedBasket)||2)))+1;
- // Kapasite koruması: taşan kartlar hedef kesenin kuyruğunda bekler.
+ // Kapasiteyi aşan kartlar hedef kesenin kuyruğunda kalır.
  for(let n=2;n<=max;n++){
   const active=deckCards.filter(c=>Number(c.basket)===n).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
   while(active.length>basketCapacity(n)){
    const c=active.pop();c.basket=0;c.tourStage=0;c.queuedBasket=n;c.startPool=false;
   }
  }
- // Bir kese çalışılmaya başladıysa, içindeki son kart da gönderilene kadar
- // çalışma sırası o kesede kalır. Kartı bilen kişi üst keseye geçer; bu,
- // aktif kesenin oturumunu yarıda kesmez.
  let locked=Number(db.activeBasket[deck])||0;
- if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){
-  delete db.activeBasket[deck];locked=0;
- }
- // Önceden hedeflenmiş kartlar hedef kesede yer oldukça aktarılır.
- // Alt kesedeki kısmi kartlar, bilinen kartın üst keseye geçmesini engellemez.
+ if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){delete db.activeBasket[deck];locked=0;}
+ // Kuyruktaki kartlar yalnızca hedef kesede gerçek kapasite boşluğu varsa yerleşir.
  for(let n=2;n<=max;n++){
   let occupied=deckCards.filter(c=>Number(c.basket)===n).length;
   const waiting=deckCards.filter(c=>Number(c.queuedBasket)===n)
@@ -582,21 +501,32 @@ function fillBasketQueues(deck){
    const c=waiting.shift();c.basket=n;c.tourStage=n;c.startPool=false;delete c.queuedBasket;occupied++;
   }
  }
- // Aktif kese hâlâ kart içeriyorsa başka bir keseye veya başlangıç havuzuna geçme.
- if(locked>=2&&deckCards.some(c=>Number(c.basket)===locked))return;
- delete db.activeBasket[deck];
- // Aktif oturum yoksa tam dolu keselerden en alt seviyedekini seç.
+ // Herhangi bir kese dolduysa çalışma sırası dolu keseye geçer.
+ // Birden fazla dolu kese varsa en alt seviyedeki önce çalışılır.
  const full=[];
  for(let n=2;n<=max;n++)if(deckCards.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))full.push(n);
  if(full.length){db.activeBasket[deck]=Math.min(...full);return;}
- // Hiç dolu/aktif kese yoksa başlangıç havuzu 2. kesedeki boş yerleri doldurur.
- let occupied2=deckCards.filter(c=>Number(c.basket)===2).length;
+ // Başka dolu kese yoksa mevcut kese tamamen boşalana kadar onda kal.
+ if(locked>=2&&deckCards.some(c=>Number(c.basket)===locked)){db.activeBasket[deck]=locked;return;}
+ delete db.activeBasket[deck];
+ // Aktif kese yoksa önce başlangıç havuzundan 2. kesenin boş yerini doldur.
+ // Böylece başlangıç kartları beklemede kalıp çalışma ekranını kilitlemez.
+ // 2. kese dolu değilse yalnızca kapasitesi kadar (en fazla 2) kart alınır.
  const starters=deckCards.filter(c=>c.startPool===true)
   .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
- while(occupied2<basketCapacity(2)&&starters.length){
-  const c=starters.shift();c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;occupied2++;
+ let occupied2=deckCards.filter(c=>Number(c.basket)===2).length;
+ if(starters.length&&occupied2<basketCapacity(2)){
+  while(occupied2<basketCapacity(2)&&starters.length){
+   const c=starters.shift();c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;occupied2++;
+  }
+  db.activeBasket[deck]=2;
+  return;
  }
- if(occupied2>=basketCapacity(2))db.activeBasket[deck]=2;
+ // Başlangıç havuzu boşsa veya 2. kesede yer yoksa, aktif statüsü kaybolmuş
+ // kısmi keselerden en alt seviyedekini yeniden aktif et.
+ const partialStages=[...new Set(deckCards.filter(c=>Number(c.basket)>=2).map(c=>Number(c.basket)))].sort((a,b)=>a-b);
+ if(partialStages.length){db.activeBasket[deck]=partialStages[0];return;}
+ delete db.activeBasket[deck];
 }
 function moveCardToBasket(card,target){
  const deck=card.deck;target=Math.max(2,Math.floor(target));
@@ -642,7 +572,7 @@ function addDeck(){
 function addCard(){
  const deck=document.getElementById('cardDeck').value,front=document.getElementById('front').value.trim(),back=document.getElementById('back').value.trim();
  if(!front||!back)return alert('Soru ve cevabı doldur.');
- db.cards.push({id:uid(),deck,front,back,count:0,basket:2,tourStage:2,startPool:false,reviewStep:0,reviewDueAt:Date.now(),reviewCount:0,order:Date.now(),created:Date.now()});save();
+ db.cards.push({id:uid(),deck,front,back,count:0,basket:0,tourStage:0,startPool:true,order:Date.now(),created:Date.now()});save();
  document.getElementById('front').value='';document.getElementById('back').value='';
 }
 function bulkToggle(){document.getElementById('bulkBox').classList.toggle('hidden')}
@@ -694,7 +624,7 @@ function editCardCount(id){
  c.count=Number(v);c.basket=Math.max(1,Math.floor(c.basket||1));c.basketRepeats=0;save();
  if(!document.getElementById('study').classList.contains('hidden'))startStudy();
 }
-function getStudyCards(){const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;const cards=db.cards.filter(c=>c.deck===deck);return {deck,cards};}
+function getStudyCards(){const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;const cards=db.cards.filter(c=>c.deck===deck).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));return {deck,cards};}
 function startStudy(){const {deck}=getStudyCards();if(recallDeck!==deck)studyBag=null;recallDeck=deck;ensureLearning();nextCard();}
 function persistStudyPosition(deck,n,cards){}
 function drawPageIndex(cards){}
@@ -704,98 +634,43 @@ function tourBatchCards(deck,st){return db.cards.filter(c=>c.deck===deck&&Number
 function renderStudyCard(card,index,total,st){
  const box=document.getElementById('studyCard');
  box.onclick=()=>reveal();box.style.cursor='pointer';
- box.innerHTML=`<div class="label">${esc(deckName(card.deck))} · ${esc(st.reviewLabel||"Tekrar")}</div><div class="face">${esc(card.front)}</div><div class="small">Cevabı görmek için karta dokun</div><div id="answer" class="answer hidden">${esc(card.back)}</div>`;
+ box.innerHTML=`<div class="label">${esc(deckName(card.deck))} · ${st.stage}. Kese</div><div class="face">${esc(card.front)}</div><div class="small">Cevabı görmek için karta dokun</div><div id="answer" class="answer hidden">${esc(card.back)}</div>`;
  const revealBtn=document.getElementById('revealBtn');if(revealBtn)revealBtn.classList.add('hidden');
  document.getElementById('studyPosition').textContent=`${index+1} / ${total}`;
  document.getElementById('studyMeta').textContent=deckName(card.deck);
- document.getElementById('studyMode').textContent='Aralıklı tekrar: '+(st.reviewLabel||'');
-}
-const REVIEW_INTERVALS=[15*60*1000,86400000,3*86400000,7*86400000,14*86400000,30*86400000,60*86400000,120*86400000];
-const REVIEW_LABELS=['Ara tekrar · 15 dk','1 gün','3 gün','7 gün','14 gün','30 gün','60 gün','120 gün'];
-function reviewStepOf(card){const n=Number(card.reviewStep);if(Number.isInteger(n)&&n>=0)return Math.min(7,n);return Math.max(0,Math.min(7,(Number(card.basket)||2)-2));}
-function reviewDueOf(card){return Number(card.reviewDueAt)||0;}
-function formatWait(ms){if(ms<=0)return 'Şimdi';const mins=Math.ceil(ms/60000);if(mins<60)return `${mins} dk`;const hours=Math.ceil(ms/3600000);if(hours<24)return `${hours} sa`;return `${Math.ceil(ms/86400000)} gün`;}
-function clearReviewWake(){if(reviewWakeTimer){clearTimeout(reviewWakeTimer);reviewWakeTimer=null;}}
-function scheduleReviewWake(cards){
- clearReviewWake();
- const study=document.getElementById('study');
- if(document.visibilityState!=='visible'||!study||study.classList.contains('hidden')||current||!cards.length)return;
- let nextAt=Infinity;for(const c of cards){const due=reviewDueOf(c)||Date.now();if(due<nextAt)nextAt=due;}
- const delay=Math.max(50,nextAt-Date.now());
- reviewWakeTimer=setTimeout(()=>{reviewWakeTimer=null;const activeStudy=document.getElementById('study');if(document.visibilityState==='visible'&&activeStudy&&!activeStudy.classList.contains('hidden')&&!current)nextCard();},Math.min(delay,2147483647));
-}
-function updateFreeModeControls(){
- const panel=document.getElementById('freeModeControls'),toggle=document.getElementById('freeModeToggle'),select=document.getElementById('freeBasketSelect');
- if(panel)panel.classList.toggle('hidden',!freeMode);
- if(toggle)toggle.textContent=freeMode?'Serbest Modu Kapat':'Serbest Modu Aç';
- if(select){const old=String(freeBasketStep);select.innerHTML=REVIEW_LABELS.map((label,i)=>`<option value="${i}" ${i===freeBasketStep?'selected':''}>${label}</option>`).join('');select.value=old;}
-}
-function toggleFreeMode(){
- freeMode=!freeMode;clearReviewWake();updateFreeModeControls();
- if(freeMode){const sel=document.getElementById('freeBasketSelect');if(sel)freeBasketStep=Number(sel.value)||0;startFreeMode();}
- else{freeCards=[];freeIndex=0;nextCard();}
-}
-function setFreeBasket(value){freeBasketStep=Math.max(0,Math.min(7,Number(value)||0));if(freeMode)startFreeMode();}
-function startFreeMode(){
- if(!freeMode)freeMode=true;
- updateFreeModeControls();
- const {deck,cards}=getStudyCards();freeCards=cards.filter(c=>reviewStepOf(c)===freeBasketStep).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
- freeIndex=0;showFreeCard();
-}
-function showFreeCard(){
- const box=document.getElementById('studyCard');
- if(!freeCards.length){current=null;box.innerHTML=`<div class="empty">${REVIEW_LABELS[freeBasketStep]} fanusunda kart yok.</div>`;document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';document.getElementById('studyMode').textContent='Serbest Mod';return;}
- if(freeIndex>=freeCards.length)freeIndex=0;
- current=freeCards[freeIndex];renderStudyCard(current,freeIndex,freeCards.length,{stage:freeBasketStep+2,reviewLabel:REVIEW_LABELS[freeBasketStep]});
- document.getElementById('studyCount').textContent=`${freeCards.length} kart · Serbest Mod`;
- document.getElementById('studyMode').textContent='Serbest çalışma · tekrar zamanı değiştirilmez';
- document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">Bilemedim</button><button class="study-action-forward" onclick="moveCurrent(1)">Bildim</button></div><p class="small" style="text-align:center;margin-top:8px">Serbest Mod: Her iki buton da sonraki karta geçer. Kartın fanusu ve tekrar tarihi değişmez.</p>`;
- const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`Serbest Mod · ${REVIEW_LABELS[freeBasketStep]} · ${freeCards.length} kart`;
+ document.getElementById('studyMode').textContent='Kese kapasitesi: '+basketCapacity(st.stage);
 }
 function nextCard(){
- ensureLearning();
- if(freeMode){startFreeMode();return;}
- const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
- if(!cards.length){clearReviewWake();current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
- const now=Date.now();
- const due=cards.filter(c=>reviewDueOf(c)<=now).sort((a,b)=>reviewStepOf(a)-reviewStepOf(b)||(reviewDueOf(a)-reviewDueOf(b))||(Number(a.order)||0)-(Number(b.order)||0));
- if(!due.length){
-  current=null;const nextAt=Math.min(...cards.map(c=>reviewDueOf(c)||now)),wait=Math.max(0,nextAt-now);
-  box.innerHTML=`<div class="empty">Şu anda tekrarı gelen kart yok.<br><br>Bir sonraki kart ${formatWait(wait)} sonra hazır olacak.</div>`;
-  document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='Tekrar zamanı bekleniyor';
-  scheduleReviewWake(cards);
-  const prog=document.getElementById('recallProgress');if(prog)prog.textContent='Aralıklı tekrar · sıradaki kart bekleniyor';return;
+ ensureLearning();const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
+ if(!cards.length){current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
+ fillBasketQueues(deck);
+ const occupied=db.cards.filter(c=>c.deck===deck&&Number(c.basket)>=2);
+ const locked=Number(db.activeBasket?.[deck])||0;
+ if(locked>=2&&occupied.some(c=>Number(c.basket)===locked))studyBag=locked;
+ else{
+  if(locked>=2&&db.activeBasket)delete db.activeBasket[deck];
+  studyBag=null;
+  const stages=[...new Set(occupied.map(c=>Number(c.basket)))].sort((a,b)=>a-b);
+  studyBag=stages.find(n=>occupied.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))??null;
+  if(studyBag!==null){db.activeBasket=db.activeBasket||{};db.activeBasket[deck]=studyBag;}
  }
- clearReviewWake();current=due[0];studyIndex=0;const step=reviewStepOf(current);
- renderStudyCard(current,0,due.length,{stage:step+2,reviewLabel:REVIEW_LABELS[step]});
- document.getElementById('studyCount').textContent=`${due.length} kart · ${REVIEW_LABELS[step]}`;
- document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">Bilemedim</button><button class="study-action-forward" onclick="moveCurrent(1)">Bildim</button></div><p class="small" style="text-align:center;margin-top:8px">Bilemedim: 15 dk fanusuna döner · Bildim: bir sonraki fanusa geçer</p>`;
- const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${REVIEW_LABELS[step]} · ${due.length} kartın tekrarı hazır`;
+ if(studyBag===null){
+  current=null;const queued=db.cards.filter(c=>c.deck===deck&&(Number(c.queuedBasket)>=2||c.startPool===true));
+  const partial=occupied.length?Math.min(...occupied.map(c=>Number(c.basket))):2;
+  box.innerHTML=`<div class="empty">${queued.length?'Başlangıç kesesinde yeni kartlar bekliyor; 2. kesede yer açılınca sıradaki iki kart alınacak.':'Keselerde çalışılacak kart yok.'}<br><br>En yakın kese: ${partial}. Kese · ${occupied.filter(c=>Number(c.basket)===partial).length}/${basketCapacity(partial)} kart</div>`;
+  document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='Kese beklemede';return;
+ }
+ const stage=studyBag;
+ const pool=occupied.filter(c=>Number(c.basket)===stage).sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
+ current=pool[0];studyIndex=0;const st={stage};renderStudyCard(current,0,pool.length,st);
+ document.getElementById('studyCount').textContent=`${pool.length} kart · ${stage}. Kese`;
+ document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">← Önceki karta gönder</button><button class="study-action-forward" onclick="moveCurrent(1)">Sonraki karta gönder →</button></div>`;
+ const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${stage}. Kese · ${pool.length}/${basketCapacity(stage)} kart · Sonraki kese kapasitesi ${basketCapacity(stage+1)}`;
 }
-
 function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
 function moveCurrent(direction){
- if(!current)return;
- if(freeMode){freeIndex=(freeIndex+1)%Math.max(1,freeCards.length);showFreeCard();return;}
- const card=current,now=Date.now(),seen=Math.max(0,Number(card.reviewCount)||0);
- let step=reviewStepOf(card);
- if(direction>0){
-  if(card.reviewLapse===true){
-   // 15 dakikalık ara tekrar başarılıysa, kart önceki aralığına döner.
-   step=Math.max(1,Math.min(7,Number(card.reviewReturnStep)||1));
-   card.reviewLapse=false;delete card.reviewReturnStep;
-  }else{
-   // İlk öğrenme: 1 gün. Sonraki başarılı tekrarlar: bir sonraki aralık.
-   step=seen===0?1:Math.min(7,step+1);
-  }
- }else{
-  // Bir kart art arda bilemense, ilk başarısızlıktaki dönüş aşamasını koru.
-  if(card.reviewLapse!==true){card.reviewReturnStep=Math.max(1,step);}
-  card.reviewLapse=true;step=0;
- }
- card.reviewStep=step;card.reviewDueAt=now+REVIEW_INTERVALS[step];card.lastReviewedAt=now;card.reviewCount=seen+1;
- card.basket=step+2;card.tourStage=card.basket;card.startPool=false;delete card.queuedBasket;
- current=null;save();nextCard();
+ if(!current)return;const card=current,from=Math.max(2,Number(card.basket)||2),to=Math.max(2,from+(direction>0?1:-1));
+ card.lastReviewedAt=Date.now();moveCardToBasket(card,to);current=null;save();nextCard();
 }
 function answerCard(known){moveCurrent(known?1:-1)}
 function continueCard(){moveCurrent(-1)}
@@ -911,30 +786,19 @@ function closeDeckCards(){
  if(p){p.dataset.deck='';p.innerHTML='<div class="empty">Kartları görmek için bir deste seç.</div>';}
 }
 function renderBaskets(){
- const root=document.getElementById('basketOverview');if(!root)return;
- const picker=document.getElementById('basketDeckSelect');
+ const root=document.getElementById('basketOverview');if(!root)return;const picker=document.getElementById('basketDeckSelect');
  if(!db.decks.length){if(picker)picker.innerHTML='';root.innerHTML='<div class="empty">Henüz deste yok.</div>';return;}
  const selected=picker?.value;if(picker)picker.innerHTML=options(db.decks.some(d=>d.id===selected)?selected:db.decks[0].id);
- const d=db.decks.find(x=>x.id===(picker?.value||db.decks[0].id))||db.decks[0];
- const cards=db.cards.filter(c=>c.deck===d.id),now=Date.now();
- // Fanus dağılımı ve hazır kart sayıları tek geçişte hesaplanır.
- const totals=Array(REVIEW_LABELS.length).fill(0),dueTotals=Array(REVIEW_LABELS.length).fill(0);let ready=0;
- for(const c of cards){const step=reviewStepOf(c),due=reviewDueOf(c)<=now;totals[step]++;if(due){dueTotals[step]++;ready++;}}
- const rows=REVIEW_LABELS.map((label,i)=>{
-  const all=totals[i],due=dueTotals[i];
-  const shortLabel=i===0?'15 dk':label;
-  const fill=cards.length?Math.min(100,all/cards.length*100):0;
-  return `<div class="pouch-unit" title="${shortLabel}: ${all} kart; ${due} kartın tekrarı hazır"><div class="pouch-cord"></div><div class="pouch-vessel"><div class="pouch-fill" style="height:${fill}%"></div><span class="pouch-vessel-count">${all} kart</span></div><span class="pouch-label">${shortLabel}</span><span class="pouch-ready"><strong>${due}</strong> kart hazır</span></div>`;
+ const d=db.decks.find(x=>x.id===(picker?.value||db.decks[0].id))||db.decks[0];fillBasketQueues(d.id);
+ const cards=db.cards.filter(c=>c.deck===d.id),startCount=cards.filter(c=>c.startPool===true||Number(c.queuedBasket)>=2).length,max=Math.max(7,...cards.map(c=>Number(c.basket||c.queuedBasket||2)));
+ const rows=Array.from({length:Math.max(6,max-1)},(_,i)=>i+2).map(n=>{
+  const active=cards.filter(c=>Number(c.basket)===n).length,cap=basketCapacity(n),fill=Math.min(100,Math.max(0,active/cap*100));
+  const isActive=Number(db.activeBasket?.[d.id])===n;
+  const status=active===0?'Boş':isActive?'Şu anda çalışılıyor':'';
+  const statusClass=active===0?'is-empty':isActive?'is-active':'';
+  return `<div class="basket-card basket-vessel-card"><div class="basket-head"><h3>${n}. Kese</h3></div><div class="basket-vessel" role="img" aria-label="${n}. kese: ${active}/${cap} kart"><div class="basket-vessel-fill" style="--fill:${fill}%"></div><span class="basket-vessel-count">${active}</span></div><div class="basket-vessel-status ${statusClass}">${status}</div><div class="basket-vessel-capacity">${cap} kapasiteli kese</div></div>`;
  }).join('');
- root.innerHTML=`<div class="basket-shell">
-  <div class="basket-card">
-   <div class="basket-head"><h3>Öğrenme fanusları</h3><span class="basket-pill">${cards.length} kart</span></div>
-   <p class="basket-desc">Her fanus kartın bir sonraki tekrar aralığını gösterir. Zamanı gelen kart çalışma ekranında açılır. Bilemediğinde 15 dk sonra yeniden gelir; bildiğinde kaldığı aralığa döner.</p>
-   <div class="pouch-rail">${rows}</div>
-   <div class="basket-waiting">Çalışmaya hazır: <strong>${ready} kart</strong></div>
-   <p class="basket-desc" style="margin-top:9px">Bildim → sonraki fanus &nbsp; · &nbsp; Bilemedim → 15 dk fanusu</p>
-  </div>
- </div>`;
+ root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. Alt keseler tamamlanmadan üst kesenin kuyruğu açılmaz. Başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Keseler sınırsızdır. Her sonraki kese öncekinin iki katı kapasitededir.</p><p class="small">2. kese: 2 kart · 3. kese: 4 kart · 4. kese: 8 kart · 5. kese: 16 kart · 6. kese: 32 kart · 7. kese: 64 kart. Dolu bir kese varsa çalışma sırası en alt seviyedeki dolu keseye geçer. Başka kese dolmazsa mevcut kese boşalana kadar çalışılır; başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div>`;
 }
 function renderDecks(){document.getElementById('deckList').innerHTML=db.decks.map(d=>{const n=db.cards.filter(c=>c.deck===d.id).length;return `<div class="item"><div style="min-width:150px;flex:1"><strong>${esc(d.name)}</strong><p>${n} kart</p></div><div class="row"><button class="ghost" onclick="renameDeck('${d.id}')">Adını değiştir</button><button class="danger" onclick="deleteDeck('${d.id}')">Desteyi sil</button></div></div>`;}).join('')||'<div class="empty">Henüz deste yok.</div>';}
 function renameDeck(id){const d=db.decks.find(x=>x.id===id);if(!d)return;const n=prompt('Yeni deste adı:',d.name);if(n===null)return;if(!n.trim())return alert('Deste adı boş olamaz.');d.name=n.trim();save()}
@@ -948,7 +812,7 @@ function options(selected){return db.decks.map(d=>`<option value="${d.id}" ${d.i
 function fillSelects(){['studyDeck','cardDeck','basketDeckSelect'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const old=el.value;el.innerHTML=options(old||'default');if(!db.decks.some(d=>d.id===el.value))el.selectedIndex=0})}
 function applyTheme(){document.body.classList.toggle('dark',db.theme==='dark');const b=document.getElementById('themeToggle');if(b)b.textContent=db.theme==='dark'?'☀ Açık tema':'☾ Koyu tema';}
 function toggleTheme(){db.theme=db.theme==='dark'?'light':'dark';applyTheme();save();}
-function renderAll(){ensureBatches();ensureLearning();applyTheme();fillSelects();updateFreeModeControls();renderHome();renderCards();renderDecks();renderBaskets();renderLearningStatus();renderBasketSettings()}
+function renderAll(){ensureBatches();ensureLearning();applyTheme();fillSelects();renderHome();renderCards();renderDecks();renderBaskets();renderLearningStatus();renderBasketSettings()}
 function showTab(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));renderAll();if(id==='study')startStudy()}
 // Tarayıcı sekmesi/penceresi kapatılırken yerel değişiklikler için yerleşik uyarıyı göster.
 // Tarayıcılar bu uyarının metnini ve düğmelerini kendileri belirler; özel bir buton eklenemez.
@@ -958,14 +822,6 @@ window.addEventListener('beforeunload',event=>{
 // Sekme arka plana alındığında son bir senkronizasyon denemesi yapılır.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cloudDirty&&cloudReady)pushCloudState();});
 window.addEventListener('pagehide',bestEffortCloseSync);
-// Sabit aralıklarla taramak yerine, sıradaki kartın gerçek vade anına tek seferlik zamanlayıcı kur.
-// Sekme arka plandaysa zamanlayıcı temizlenir; kullanıcı geri döndüğünde vade yeniden kontrol edilir.
-document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='hidden'){clearReviewWake();return;}
- const study=document.getElementById('study');
- if(study&&!study.classList.contains('hidden')&&!current)nextCard();
- const baskets=document.getElementById('baskets');if(baskets&&!baskets.classList.contains('hidden'))renderBaskets();
-});
 initializeStorage();
 </script>
 </body></html>
