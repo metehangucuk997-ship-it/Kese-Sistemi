@@ -205,6 +205,156 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:700px){#studyBasketPanel .basket-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 </style>
+<style>
+/* Görsel referans: koyu lacivert zemin, eski sade yazı karakteri ve cam kese */
+:root{
+ --bg:#0b1422;
+}
+body.dark{
+ --bg:#0b1422;
+ --panel:#17243a;
+ --card:#17243a;
+ --line:#293b55;
+ --ink:#eef3fb;
+ --muted:#c2ccdc;
+}
+body{
+ background:#0b1422!important;
+ font-family:Arial,Helvetica,sans-serif!important;
+}
+body,button,input,textarea,select{
+ font-family:Arial,Helvetica,sans-serif!important;
+}
+#basketOverview .basket-vessel,
+#studyBasketOverview .basket-vessel{
+ background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 24%,rgba(255,255,255,.10) 52%,rgba(0,0,0,.12))!important;
+}
+#basketOverview .basket-vessel-fill,
+#studyBasketOverview .basket-vessel-fill{
+ background:linear-gradient(180deg,#77c9f4 0%,#369bd8 58%,#2374b0 100%)!important;
+}
+#basketOverview .basket-vessel:after,
+#studyBasketOverview .basket-vessel:after{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:2;
+ pointer-events:none;
+ background:linear-gradient(90deg,rgba(5,12,22,.18),transparent 24%,rgba(255,255,255,.035) 52%,rgba(5,12,22,.18));
+ border-radius:inherit;
+}
+#basketOverview .basket-vessel-count,
+#studyBasketOverview .basket-vessel-count{z-index:4}
+</style>
+<style>
+/* Keseler sayfası: sağdaki referans görünümüyle aynı genişlik ve ölçek */
+body.dark{--bg:#0b1422;--panel:#17243a;--line:#293b55;--ink:#eef3fb;--muted:#c2ccdc}
+body.dark{background:#0b1422!important}
+#baskets>.panel{
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+ border-radius:0!important;
+ padding:0!important;
+}
+#baskets>.panel>.row:first-child{
+ margin:0 0 12px!important;
+ padding:0!important;
+}
+#baskets #basketContent{width:100%}
+#baskets #basketContent>.field{max-width:100%;margin:10px 0 14px}
+#basketOverview{width:100%;margin:0!important}
+#basketOverview .basket-shell{
+ padding:0!important;
+ margin:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+#basketOverview .basket-card:not(.basket-vessel-card){
+ background:#17243a!important;
+ border:1px solid #293b55!important;
+ border-radius:18px!important;
+ padding:18px 16px!important;
+ margin:0 0 14px!important;
+}
+#basketOverview .basket-list{
+ grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:18px!important;
+ margin-top:12px!important;
+ align-items:end!important;
+}
+#basketOverview .basket-card.basket-vessel-card{
+ padding:4px 4px 8px!important;
+}
+#basketOverview .basket-vessel{
+ width:72px!important;
+ height:82px!important;
+ background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 24%,rgba(255,255,255,.10) 52%,rgba(0,0,0,.08))!important;
+}
+#basketOverview .basket-vessel-count{font-size:12px!important}
+#basketOverview .basket-vessel-card .basket-head h3{font-size:13px!important}
+#basketOverview .basket-vessel-status,
+#basketOverview .basket-vessel-capacity{font-size:11px!important}
+#basketOverview .basket-desc,
+#basketOverview .basket-waiting,
+#basketOverview .small{color:#c2ccdc!important}
+@media(max-width:700px){
+ #basketOverview .basket-list{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+ #basketOverview .basket-vessel{width:64px!important;height:76px!important}
+}
+</style>
+<style>
+/* Çalış sayfasındaki Keseler alanı da Keseler sayfasıyla aynı ölçü ve görünümde */
+#studyBasketPanel{
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+ border-radius:0!important;
+ padding:0!important;
+}
+#studyBasketPanel>.row:first-child{
+ margin:0 0 12px!important;
+ padding:0!important;
+}
+#studyBasketOverview{width:100%;margin:0!important}
+#studyBasketOverview .basket-shell{
+ padding:0!important;
+ margin:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+#studyBasketOverview .basket-card:not(.basket-vessel-card){
+ background:#17243a!important;
+ border:1px solid #293b55!important;
+ border-radius:18px!important;
+ padding:18px 16px!important;
+ margin:0 0 14px!important;
+}
+#studyBasketOverview .basket-list{
+ grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:18px!important;
+ margin-top:12px!important;
+ align-items:end!important;
+}
+#studyBasketOverview .basket-card.basket-vessel-card{padding:4px 4px 8px!important}
+#studyBasketOverview .basket-vessel{
+ width:72px!important;
+ height:82px!important;
+ background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 24%,rgba(255,255,255,.10) 52%,rgba(0,0,0,.08))!important;
+}
+#studyBasketOverview .basket-vessel-count{font-size:12px!important}
+#studyBasketOverview .basket-vessel-card .basket-head h3{font-size:13px!important}
+#studyBasketOverview .basket-vessel-status,
+#studyBasketOverview .basket-vessel-capacity{font-size:11px!important}
+@media(max-width:700px){
+ #studyBasketOverview .basket-list{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+ #studyBasketOverview .basket-vessel{width:64px!important;height:76px!important}
+}
+</style>
 </head>
 <body>
 <div id="storageLoading" style="position:fixed;inset:0;z-index:9999;background:#f4f6fb;display:grid;place-items:center;padding:24px;text-align:center;color:#172033;font:600 16px system-ui">KESE verileri güvenli şekilde yükleniyor…</div>
@@ -244,7 +394,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="row between sectiongap"><span class="small" id="studyCount"></span><span class="small" id="studyMode"></span></div>
 <div class="sectiongap" id="recallChoices"></div>
 <div id="recallProgress" class="note sectiongap">İleri çalışma bekleniyor.</div>
-<div id="studyBasketOverview" class="list sectiongap"></div></div>
+<div class="panel sectiongap" id="studyBasketPanel"><div class="row between"><h2>Keseler</h2><div class="row" style="gap:6px"><button class="secondary basket-toggle" id="studyBasketToggle" onclick="toggleStudyBasketPanel()">Gizle</button><button class="secondary basket-toggle" onclick="renderStudyBaskets()">↻</button></div></div><div id="studyBasketOverview" class="list sectiongap"></div></div>
 
 <p class="small">İleri çalışmada yeni kartları sırayla tamamla. Ardından tekrar hakkını kullan: her tekrar bir hak tüketir. Beyazda tut kartı beyaz bırakır; Maviye boya kartı bu döngüden çıkarır.</p>
 </div>
@@ -261,10 +411,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </section>
 <section id="baskets" class="view hidden">
  <div class="panel">
-  <div class="row between"><div><h2>Kese durumu</h2><p class="muted">Bildiğin kartlar sonraki keseye geçer, bilemediklerin aynı kesede tekrar karşına çıkar.</p></div><button class="secondary" onclick="renderBaskets()">↻ Yenile</button></div>
-  <div class="field sectiongap"><label for="basketDeckSelect">Sorumluluk / Deste seç</label><select id="basketDeckSelect" onchange="renderBaskets()"></select></div>
-  
-  <div id="basketOverview" class="list sectiongap"></div>
+  <div class="row between"><div><h2>Kese durumu</h2><p class="muted">Bildiğin kartlar sonraki keseye geçer, bilemediklerin aynı kesede tekrar karşına çıkar.</p></div><div class="row" style="gap:6px"><button class="secondary" id="basketVisibilityToggle" onclick="toggleBasketOverview()">Gizle</button><button class="secondary" onclick="renderBaskets()">↻ Yenile</button></div></div>
+  <div id="basketContent">
+   <div class="field sectiongap"><label for="basketDeckSelect">Sorumluluk / Deste seç</label><select id="basketDeckSelect" onchange="renderBaskets()"></select></div>
+   <div id="basketOverview" class="list sectiongap"></div>
+  </div>
  </div>
 </section>
 <section id="settings" class="view hidden">
@@ -539,7 +690,9 @@ function fillBasketQueues(deck){
  // Kuyruktaki kartlar yalnızca hedef kesede gerçek kapasite boşluğu varsa yerleşir.
  for(let n=2;n<=max;n++){
   let occupied=deckCards.filter(c=>Number(c.basket)===n).length;
-  const waiting=deckCards.filter(c=>Number(c.queuedBasket)===n)
+  // Aktif çalışılan kese boşalana kadar kuyruktan yeni kart almaz.
+  if(locked===n)continue;
+  const waiting=deckCards.filter(c=>Number(c.queuedBasket)===n && c.startPool!==true)
    .sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
   while(occupied<basketCapacity(n)&&waiting.length){
    const c=waiting.shift();c.basket=n;c.tourStage=n;c.startPool=false;delete c.queuedBasket;occupied++;
@@ -754,10 +907,7 @@ function moveCurrent(direction){
  db.studyPositions=db.studyPositions||{};
  const progress=db.studyPositions[card.deck];
  if(progress&&Number(progress.basket)===from){
-  const capacity=basketCapacity(from);
-  const currentPosition=Math.max(1,Number(progress.position)||1);
-  // Kese kapasitesinin son kartından sonra sayaç yeniden 1'e döner.
-  progress.position=(currentPosition%capacity)+1;
+  progress.position=(Number(progress.position)||1)+1;
  }
  current=null;save();nextCard();
 }
@@ -900,6 +1050,14 @@ function callStarterCards(deck){
  alert(`${amount} kart başlangıç kesesinden 2. keseye alındı.`);
 }
 
+function toggleBasketOverview(){
+ const content=document.getElementById('basketContent');
+ const button=document.getElementById('basketVisibilityToggle');
+ if(!content||!button)return;
+ const hide=!content.classList.contains('hidden');
+ content.classList.toggle('hidden',hide);
+ button.textContent=hide?'Göster':'Gizle';
+}
 function renderBaskets(){
  const root=document.getElementById('basketOverview');if(!root)return;const picker=document.getElementById('basketDeckSelect');
  if(!db.decks.length){if(picker)picker.innerHTML='';root.innerHTML='<div class="empty">Henüz deste yok.</div>';return;}
