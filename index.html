@@ -12,14 +12,29 @@ body.dark{--bg:#0b1220;--panel:#172338;--ink:#e8eefb;--muted:#a5b2c8;--line:#2a3
 body.dark input,body.dark textarea,body.dark select{background:var(--field);color:var(--ink);border-color:var(--line)}
 body.dark .basket-card,body.dark .card-row,body.dark .import-area,body.dark .card-selectbar{background:var(--panel);border-color:var(--line)}
 body.dark .progress{background:#26344b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 'Segoe UI',Arial, sans-serif;letter-spacing:0; -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+body,button,input,textarea,select{ text-shadow:none; }
+button,input,textarea,select{font-family:'Segoe UI',Arial,sans-serif;font-weight:600;letter-spacing:0}
+h1,h2,h3,strong,b,label,.basket-vessel-count,.basket-vessel-status,.basket-vessel-capacity{font-weight:700;letter-spacing:0}
+.muted,.small,.basket-desc,.basket-waiting{color:#58657a}
+body.dark .muted,body.dark .small,body.dark .basket-desc,body.dark .basket-waiting{color:#c0cbe0}
+body.dark{--muted:#c0cbe0} 
+
 button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:650;background:var(--blue);color:#fff}button.secondary{background:var(--blue2);color:var(--blue)}button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}button.danger{background:#fff0f1;color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
 header{background:#172554;color:white;padding:18px max(18px,calc((100vw - 1050px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}header h1{font-size:22px;margin:0;letter-spacing:.4px}header small{color:#cbd5f5}
 main{max-width:1050px;margin:22px auto;padding:0 16px 50px}.tabs{display:flex;gap:8px;overflow:auto;padding:5px 0 15px}.tabs button{white-space:nowrap;background:transparent;color:var(--muted);border:1px solid var(--line)}.tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.panel,.stat,.cardbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;margin-top:4px}
 h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}.muted{color:var(--muted)}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:650}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fff;color:var(--ink)}textarea{min-height:95px;resize:vertical}.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:13px;padding:13px;display:flex;gap:12px;align-items:center;justify-content:space-between}.item p{margin:3px 0 0;color:var(--muted);font-size:13px}.pill{font-size:12px;background:var(--blue2);color:var(--blue);padding:5px 9px;border-radius:99px;white-space:nowrap}
 .progress{height:9px;background:#edf0f6;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green);border-radius:99px}
-.study{max-width:700px;margin:auto}.studycard{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}.studycard .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.studycard .face{font-size:25px;font-weight:750;margin:20px 0;white-space:pre-wrap;overflow-wrap:anywhere}.studycard .answer{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}.rating{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.rating button{padding:14px 5px}.rating .again{background:#fff0f1;color:#bd3447}.rating .hard{background:#fff4e5;color:#98600d}.rating .good{background:#e8f7ef;color:#13744e}.rating .easy{background:#eaf0ff;color:#3157d5}
+.study{max-width:1050px;margin:auto}
+#studyCard{max-width:700px;margin-left:auto;margin-right:auto}
+#studyBasketPanel{width:100%;margin-top:18px}
+#studyBasketOverview .basket-shell{padding:12px!important}
+#studyBasketOverview .basket-list{margin-top:10px}
+#studyBasketOverview .basket-open-btn{max-width:150px;font-size:12px;padding:8px 5px}
+#studyBasketOverview .basket-vessel{width:68px;height:78px}.studycard{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}.studycard .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.studycard .face{font-size:25px;font-weight:750;margin:20px 0;white-space:pre-wrap;overflow-wrap:anywhere}.studycard .answer{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}.rating{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.rating button{padding:14px 5px}.rating .again{background:#fff0f1;color:#bd3447}.rating .hard{background:#fff4e5;color:#98600d}.rating .good{background:#e8f7ef;color:#13744e}.rating .easy{background:#eaf0ff;color:#3157d5}
 .maviye-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.maviye-actions button{padding:15px 8px}.maviye-actions .keep-white{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.maviye-actions .paint-blue{background:#3157d5;color:#fff}.study-tools{display:flex;gap:9px;flex-wrap:wrap}.study-tools button{flex:1}
 .hidden{display:none!important}.empty{text-align:center;padding:35px 15px;color:var(--muted)}
 /* Compact basket overview */
@@ -72,13 +87,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:520px){header{align-items:flex-start;flex-direction:column}#syncStatus{white-space:normal}}
 
 /* Kese görseli: yalnızca Keseler sayfasının sunumu */
-#basketOverview .basket-list{
+#basketOverview .basket-list, #studyBasketOverview .basket-list{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(112px,1fr));
+  grid-template-columns:repeat(6,minmax(0,1fr));
   gap:14px;
   align-items:end;
 }
-#basketOverview .basket-card.basket-vessel-card{
+#basketOverview .basket-card.basket-vessel-card, #studyBasketOverview .basket-card.basket-vessel-card{
   background:transparent;
   border:0;
   box-shadow:none;
@@ -90,17 +105,17 @@ button:disabled{opacity:.4;cursor:not-allowed}
   text-align:center;
   min-width:0;
 }
-#basketOverview .basket-vessel-card .basket-head{
+#basketOverview .basket-vessel-card .basket-head, #studyBasketOverview .basket-vessel-card .basket-head{
   display:block;
   margin:0 0 7px;
   width:100%;
 }
-#basketOverview .basket-vessel-card .basket-head h3{
+#basketOverview .basket-vessel-card .basket-head, #studyBasketOverview .basket-vessel-card .basket-head h3{
   font-size:13px;
   font-weight:700;
 }
-#basketOverview .basket-vessel-card .basket-pill{display:none}
-#basketOverview .basket-vessel{
+#basketOverview .basket-vessel-card .basket-pill, #studyBasketOverview .basket-vessel-card .basket-pill{display:none}
+#basketOverview .basket-vessel, #studyBasketOverview .basket-vessel{
   position:relative;
   width:72px;
   height:82px;
@@ -111,7 +126,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.025) 24%,rgba(255,255,255,.10) 52%,rgba(0,0,0,.08));
   box-shadow:inset 0 0 0 3px rgba(255,255,255,.035),0 4px 9px rgba(0,0,0,.12);
 }
-#basketOverview .basket-vessel:before{
+#basketOverview .basket-vessel:before, #studyBasketOverview .basket-vessel:before{
   content:"";
   position:absolute;
   left:7px;right:7px;top:5px;height:5px;
@@ -119,7 +134,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   background:rgba(210,226,240,.22);
   z-index:3;
 }
-#basketOverview .basket-vessel-fill{
+#basketOverview .basket-vessel-fill, #studyBasketOverview .basket-vessel-fill{
   position:absolute;
   left:0;right:0;bottom:0;
   height:var(--fill,0%);
@@ -127,7 +142,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   border-top:2px solid rgba(210,239,255,.75);
   transition:height .25s ease;
 }
-#basketOverview .basket-vessel-count{
+#basketOverview .basket-vessel-count, #studyBasketOverview .basket-vessel-count{
   position:absolute;
   z-index:4;
   left:50%;top:50%;
@@ -143,7 +158,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   font-weight:800;
   box-shadow:0 1px 4px rgba(0,0,0,.16);
 }
-#basketOverview .basket-vessel-status{
+#basketOverview .basket-vessel-status, #studyBasketOverview .basket-vessel-status{
   min-height:17px;
   margin-top:7px;
   font-size:11px;
@@ -151,21 +166,45 @@ button:disabled{opacity:.4;cursor:not-allowed}
   font-weight:650;
   color:var(--muted);
 }
-#basketOverview .basket-vessel-status.is-active{color:var(--blue)}
-#basketOverview .basket-vessel-status.is-empty{color:var(--muted)}
-#basketOverview .basket-vessel-capacity{
+#basketOverview .basket-vessel-status.is-active, #studyBasketOverview .basket-vessel-status.is-active{color:var(--blue)}
+#basketOverview .basket-vessel-status.is-empty, #studyBasketOverview .basket-vessel-status.is-empty{color:var(--muted)}
+#basketOverview .basket-vessel-capacity, #studyBasketOverview .basket-vessel-capacity{
   margin-top:3px;
   font-size:11px;
   color:var(--ink);
   font-weight:650;
 }
-#basketOverview .basket-vessel-card .progress{display:none}
+#basketOverview .basket-vessel-card .progress, #studyBasketOverview .basket-vessel-card .progress{display:none}
 @media(max-width:520px){
-  #basketOverview .basket-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  #basketOverview .basket-vessel{width:64px;height:76px}
+  #basketOverview .basket-list, #studyBasketOverview .basket-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #basketOverview .basket-vessel, #studyBasketOverview .basket-vessel{width:64px;height:76px}
 }
 
-.maviye-actions select{min-width:110px;flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)} .basket-open-btn{font-size:13px;padding:9px 8px}\n</style>
+.maviye-actions select{min-width:110px;flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)} .basket-open-btn{font-size:13px;padding:9px 8px}\n
+/* Minimal kese overview inside the study screen */
+#studyBasketPanel{margin-top:10px;padding:10px 12px!important}
+#studyBasketPanel>.row{gap:8px;align-items:center}
+#studyBasketPanel h2{font-size:15px;margin:0}
+#studyBasketPanel .muted{display:none}
+#studyBasketPanel .basket-shell{padding:4px!important;border-radius:10px!important}
+#studyBasketPanel .basket-card{padding:7px 8px;border-radius:10px}
+#studyBasketPanel .basket-head{margin-bottom:4px}
+#studyBasketPanel .basket-head h3{font-size:12px}
+#studyBasketPanel .basket-pill{font-size:10px;padding:3px 6px}
+#studyBasketPanel .basket-desc,#studyBasketPanel .basket-waiting,#studyBasketPanel .small{font-size:10px;margin:5px 0}
+#studyBasketPanel .basket-list{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:6px}
+#studyBasketPanel .basket-vessel-card{text-align:center;padding:6px 3px}
+#studyBasketPanel .basket-vessel{width:42px!important;height:49px!important;margin:3px auto}
+#studyBasketPanel .basket-vessel-count{font-size:11px}
+#studyBasketPanel .basket-vessel-status{font-size:9px;min-height:12px}
+#studyBasketPanel .basket-vessel-capacity{font-size:9px;margin-top:2px}
+#studyBasketPanel .basket-open-btn{max-width:none!important;width:100%;margin-top:5px!important;padding:5px 2px!important;font-size:10px!important;min-height:27px}
+#studyBasketPanel .basket-card:first-child p{margin:3px 0}
+#studyBasketPanel .basket-shell>p:last-child{display:none}
+#studyBasketPanel .basket-toggle{padding:6px 10px;font-size:11px}
+@media(max-width:700px){#studyBasketPanel .basket-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+</style>
 </head>
 <body>
 <div id="storageLoading" style="position:fixed;inset:0;z-index:9999;background:#f4f6fb;display:grid;place-items:center;padding:24px;text-align:center;color:#172033;font:600 16px system-ui">KESE verileri güvenli şekilde yükleniyor…</div>
@@ -205,6 +244,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="row between sectiongap"><span class="small" id="studyCount"></span><span class="small" id="studyMode"></span></div>
 <div class="sectiongap" id="recallChoices"></div>
 <div id="recallProgress" class="note sectiongap">İleri çalışma bekleniyor.</div>
+<div id="studyBasketOverview" class="list sectiongap"></div></div>
 
 <p class="small">İleri çalışmada yeni kartları sırayla tamamla. Ardından tekrar hakkını kullan: her tekrar bir hak tüketir. Beyazda tut kartı beyaz bırakır; Maviye boya kartı bu döngüden çıkarır.</p>
 </div>
@@ -223,6 +263,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
  <div class="panel">
   <div class="row between"><div><h2>Kese durumu</h2><p class="muted">Bildiğin kartlar sonraki keseye geçer, bilemediklerin aynı kesede tekrar karşına çıkar.</p></div><button class="secondary" onclick="renderBaskets()">↻ Yenile</button></div>
   <div class="field sectiongap"><label for="basketDeckSelect">Sorumluluk / Deste seç</label><select id="basketDeckSelect" onchange="renderBaskets()"></select></div>
+  
   <div id="basketOverview" class="list sectiongap"></div>
  </div>
 </section>
@@ -265,6 +306,7 @@ function readPendingSync(){return new Promise((resolve,reject)=>{const tx=idb.tr
 function writeKeseState(data,pending){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readwrite'),store=tx.objectStore(IDB_STORE);store.put({id:'main',data});if(typeof pending==='boolean')store.put({id:'syncMeta',pending});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi.'));});}
 let db=fresh(),current=null,studyIndex=0,answered=0;
 let recallDeck=null,studyBag=null,manualStudyBasket=null;
+let studyBasketPanelHidden=false;
 let selectedCardIds=new Set();
 
 function setSyncStatus(message){const el=document.getElementById('syncStatus');if(el)el.textContent=message;}
@@ -491,7 +533,9 @@ function fillBasketQueues(deck){
   }
  }
  let locked=Number(db.activeBasket[deck])||0;
- if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){delete db.activeBasket[deck];locked=0;}
+ if(locked>=2&&!deckCards.some(c=>Number(c.basket)===locked)){
+  delete db.activeBasket[deck];locked=0;
+ }
  // Kuyruktaki kartlar yalnızca hedef kesede gerçek kapasite boşluğu varsa yerleşir.
  for(let n=2;n<=max;n++){
   let occupied=deckCards.filter(c=>Number(c.basket)===n).length;
@@ -501,31 +545,23 @@ function fillBasketQueues(deck){
    const c=waiting.shift();c.basket=n;c.tourStage=n;c.startPool=false;delete c.queuedBasket;occupied++;
   }
  }
- // Herhangi bir kese dolduysa çalışma sırası dolu keseye geçer.
- // Birden fazla dolu kese varsa en alt seviyedeki önce çalışılır.
  const full=[];
- for(let n=2;n<=max;n++)if(deckCards.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))full.push(n);
- if(full.length){db.activeBasket[deck]=Math.min(...full);return;}
- // Başka dolu kese yoksa mevcut kese tamamen boşalana kadar onda kal.
- if(locked>=2&&deckCards.some(c=>Number(c.basket)===locked)){db.activeBasket[deck]=locked;return;}
- delete db.activeBasket[deck];
- // Aktif kese yoksa önce başlangıç havuzundan 2. kesenin boş yerini doldur.
- // Böylece başlangıç kartları beklemede kalıp çalışma ekranını kilitlemez.
- // 2. kese dolu değilse yalnızca kapasitesi kadar (en fazla 2) kart alınır.
- const starters=deckCards.filter(c=>c.startPool===true)
-  .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
- let occupied2=deckCards.filter(c=>Number(c.basket)===2).length;
- if(starters.length&&occupied2<basketCapacity(2)){
-  while(occupied2<basketCapacity(2)&&starters.length){
-   const c=starters.shift();c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;occupied2++;
-  }
-  db.activeBasket[deck]=2;
-  return;
+ for(let n=3;n<=max;n++){
+  if(deckCards.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))full.push(n);
  }
- // Başlangıç havuzu boşsa veya 2. kesede yer yoksa, aktif statüsü kaybolmuş
- // kısmi keselerden en alt seviyedekini yeniden aktif et.
- const partialStages=[...new Set(deckCards.filter(c=>Number(c.basket)>=2).map(c=>Number(c.basket)))].sort((a,b)=>a-b);
- if(partialStages.length){db.activeBasket[deck]=partialStages[0];return;}
+ // Aktif kese, tamamen boşalana kadar korunur. Ancak ondan daha üst
+ // kapasiteli bir kese dolarsa çalışma derhal o keseye geçer.
+ if(locked>=2){
+  const higherFull=full.filter(n=>n>locked).sort((a,b)=>b-a);
+  if(higherFull.length){db.activeBasket[deck]=higherFull[0];return;}
+  if(deckCards.some(c=>Number(c.basket)===locked)){db.activeBasket[deck]=locked;return;}
+  delete db.activeBasket[deck];
+ }
+ // Aktif kese yoksa 3. ve üstü keselerden en yüksek kapasiteli dolu kese seçilir.
+ if(full.length){full.sort((a,b)=>b-a);db.activeBasket[deck]=full[0];return;}
+ // 2. kese, diğer keseler dolu değilken devreye giren istisna kesesidir.
+ const secondCount=deckCards.filter(c=>Number(c.basket)===2).length;
+ if(secondCount){db.activeBasket[deck]=2;return;}
  delete db.activeBasket[deck];
 }
 function moveCardToBasket(card,target){
@@ -625,7 +661,9 @@ function editCardCount(id){
  if(!document.getElementById('study').classList.contains('hidden'))startStudy();
 }
 function getStudyCards(){const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;const cards=db.cards.filter(c=>c.deck===deck).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));return {deck,cards};}
-function startStudy(){const {deck}=getStudyCards();if(recallDeck!==deck)studyBag=null;recallDeck=deck;ensureLearning();nextCard();}
+function startStudy(){const {deck}=getStudyCards();if(recallDeck!==deck){studyBag=null;}recallDeck=deck;manualStudyBasket=null;ensureLearning();nextCard();} 
+function toggleStudyBasketPanel(){studyBasketPanelHidden=!studyBasketPanelHidden;const overview=document.getElementById('studyBasketOverview'),btn=document.getElementById('studyBasketToggle');if(overview)overview.classList.toggle('hidden',studyBasketPanelHidden);if(btn)btn.textContent=studyBasketPanelHidden?'Göster':'Gizle';}
+function jumpStudyBasket(delta){const next=Math.max(2,Number(manualStudyBasket||studyBag||2)+delta);manualStudyBasket=next;nextCard();} 
 function persistStudyPosition(deck,n,cards){}
 function drawPageIndex(cards){}
 function togglePageIndex(){}
@@ -641,56 +679,98 @@ function renderStudyCard(card,index,total,st){
  document.getElementById('studyMode').textContent='Kese kapasitesi: '+basketCapacity(st.stage);
 }
 function nextCard(){
- ensureLearning();const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
+ ensureLearning();
+ const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
+ renderStudyBaskets();
  if(!cards.length){current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
  fillBasketQueues(deck);
- if(manualStudyBasket!==null){
-  const manualPool=db.cards.filter(c=>c.deck===deck&&Number(c.basket)===Number(manualStudyBasket))
-   .sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
-  studyBag=Number(manualStudyBasket);
-  if(!manualPool.length){current=null;box.innerHTML=`<div class="empty">${studyBag}. kesede çalışılacak kart kalmadı.<br><br>Keseler sayfasından başka bir kese seçebilirsin.</div>`;document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
-  current=manualPool[0];renderStudyCard(current,0,manualPool.length,{stage:studyBag});
-  document.getElementById('studyCount').textContent=`${manualPool.length} kart · ${studyBag}. Kese`;
-  const maxStage=Math.max(7,...db.cards.filter(c=>c.deck===deck).map(c=>Math.max(Number(c.basket)||2,Number(c.queuedBasket)||2)))+1;
-  const targetOptions=Array.from({length:maxStage-1},(_,i)=>i+2).filter(n=>n!==studyBag).map(n=>`<option value="${n}" ${n===studyBag+1?'selected':''}>${n}. Kese</option>`).join('');
-  document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><select id="manualBasketTarget" aria-label="Hedef kese">${targetOptions}</select><button class="study-action-forward" onclick="manualMoveCurrent(document.getElementById('manualBasketTarget').value)">Seçtiğim keseye taşı →</button></div>`;
-  const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`Manuel çalışma · ${studyBag}. Kese · ${manualPool.length}/${basketCapacity(studyBag)} kart`;
-  return;
+ let active=cards.filter(c=>Number(c.basket)>=2);
+ let locked=Number(db.activeBasket?.[deck])||0;
+
+ // Aktif kese boşalana kadar devam eder. Yalnızca daha üst numaralı bir
+ // kese kapasitesini doldurursa çalışma o keseye anında devredilir.
+ const fullHigher=[...new Set(active.map(c=>Number(c.basket)))]
+  .filter(n=>n>=3&&n>locked&&active.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))
+  .sort((a,b)=>b-a);
+ if(locked>=2&&active.some(c=>Number(c.basket)===locked)&&fullHigher.length){
+  locked=fullHigher[0];db.activeBasket[deck]=locked;
  }
- const occupied=db.cards.filter(c=>c.deck===deck&&Number(c.basket)>=2);
- const locked=Number(db.activeBasket?.[deck])||0;
- if(locked>=2&&occupied.some(c=>Number(c.basket)===locked))studyBag=locked;
- else{
-  if(locked>=2&&db.activeBasket)delete db.activeBasket[deck];
-  studyBag=null;
-  const stages=[...new Set(occupied.map(c=>Number(c.basket)))].sort((a,b)=>a-b);
-  studyBag=stages.find(n=>occupied.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))??null;
-  if(studyBag!==null){db.activeBasket=db.activeBasket||{};db.activeBasket[deck]=studyBag;}
+ if(!(locked>=2&&active.some(c=>Number(c.basket)===locked))){
+  const full=[...new Set(active.map(c=>Number(c.basket)))]
+   .filter(n=>n>=3&&active.filter(c=>Number(c.basket)===n).length>=basketCapacity(n))
+   .sort((a,b)=>b-a);
+  if(full.length){locked=full[0];db.activeBasket[deck]=locked;}
+  else{
+   const second=active.filter(c=>Number(c.basket)===2);
+   if(second.length){locked=2;db.activeBasket[deck]=2;}
+   else{
+    const starter=cards.filter(c=>c.startPool===true).sort((x,y)=>(Number(x.order)||0)-(Number(y.order)||0));
+    const count=Math.min(2,Math.max(0,basketCapacity(2)),starter.length);
+    if(count){
+     starter.slice(0,count).forEach(c=>{c.startPool=false;c.basket=2;c.tourStage=2;delete c.queuedBasket;});
+     fillBasketQueues(deck);save();
+     active=cards.filter(c=>Number(c.basket)>=2);
+     const secondAfter=active.filter(c=>Number(c.basket)===2);
+     if(secondAfter.length){locked=2;db.activeBasket[deck]=2;}
+    }
+   }
+  }
  }
- if(studyBag===null){
-  current=null;const queued=db.cards.filter(c=>c.deck===deck&&(Number(c.queuedBasket)>=2||c.startPool===true));
-  const partial=occupied.length?Math.min(...occupied.map(c=>Number(c.basket))):2;
-  box.innerHTML=`<div class="empty">${queued.length?'Başlangıç kesesinde yeni kartlar bekliyor; 2. kesede yer açılınca sıradaki iki kart alınacak.':'Keselerde çalışılacak kart yok.'}<br><br>En yakın kese: ${partial}. Kese · ${occupied.filter(c=>Number(c.basket)===partial).length}/${basketCapacity(partial)} kart</div>`;
-  document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='Kese beklemede';return;
+ if(!(locked>=2&&active.some(c=>Number(c.basket)===locked))){
+  current=null;studyBag=null;delete db.activeBasket[deck];save();
+  box.innerHTML='<div class="empty">Kontrol edilecek kart kalmadı. Başlangıç kesesinde yeni kart varsa otomatik olarak 2. keseye aktarılacak.</div>';
+  document.getElementById('recallChoices').innerHTML='';
+  document.getElementById('studyCount').textContent='Dolu kese bekleniyor';
+  renderBaskets();renderStudyBaskets();return;
  }
- const stage=studyBag;
- const pool=occupied.filter(c=>Number(c.basket)===stage).sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
- current=pool[0];studyIndex=0;const st={stage};renderStudyCard(current,0,pool.length,st);
- document.getElementById('studyCount').textContent=`${pool.length} kart · ${stage}. Kese`;
- document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><button class="study-action-repeat" onclick="moveCurrent(-1)">← Önceki karta gönder</button><button class="study-action-forward" onclick="moveCurrent(1)">Sonraki karta gönder →</button></div>`;
- const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${stage}. Kese · ${pool.length}/${basketCapacity(stage)} kart · Sonraki kese kapasitesi ${basketCapacity(stage+1)}`;
+ studyBag=locked;
+ db.studyPositions=db.studyPositions||{};
+ let progress=db.studyPositions[deck];
+ if(!progress||Number(progress.basket)!==locked){
+  progress={basket:locked,position:1};
+  db.studyPositions[deck]=progress;
+ }
+ const pool=cards.filter(c=>Number(c.basket)===locked)
+  .sort((x,y)=>(Number(x.lastReviewedAt)||0)-(Number(y.lastReviewedAt)||0)||(Number(x.order)||0)-(Number(y.order)||0));
+ if(!pool.length){current=null;delete db.activeBasket[deck];delete db.studyPositions[deck];nextCard();return;}
+ current=pool[0];renderStudyCard(current,Math.max(0,(Number(progress.position)||1)-1),basketCapacity(locked),{stage:locked});
+ document.getElementById('studyCount').textContent=`${pool.length} kart · ${locked}. Kese`;
+ document.getElementById('recallChoices').innerHTML='<div class="maviye-actions"><button class="study-action-repeat" onclick="markUnknown()">Bilemedim</button><button class="study-action-forward" onclick="markKnown()">Bildim</button></div>';
+ const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${locked}. Kese · ${pool.length}/${basketCapacity(locked)} kart`;
+ renderBaskets();renderStudyBaskets();
 }
 function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
 function moveCurrent(direction){
- if(!current)return;const card=current,from=Math.max(2,Number(card.basket)||2),to=Math.max(2,from+(direction>0?1:-1));
- card.lastReviewedAt=Date.now();moveCardToBasket(card,to);current=null;save();nextCard();
+ if(!current)return;
+ const card=current,from=Math.max(2,Number(card.basket)||2);
+ card.lastReviewedAt=Date.now();
+ if(direction>0){
+   const to=from+1;
+   moveCardToBasket(card,to);
+ }else{
+   card.basket=from;card.tourStage=from;card.startPool=false;delete card.queuedBasket;
+   card.lastReviewedAt=Date.now();
+ }
+ db.studyPositions=db.studyPositions||{};
+ const progress=db.studyPositions[card.deck];
+ if(progress&&Number(progress.basket)===from){
+  const capacity=basketCapacity(from);
+  const currentPosition=Math.max(1,Number(progress.position)||1);
+  // Kese kapasitesinin son kartından sonra sayaç yeniden 1'e döner.
+  progress.position=(currentPosition%capacity)+1;
+ }
+ current=null;save();nextCard();
 }
 function answerCard(known){moveCurrent(known?1:-1)}
 function continueCard(){moveCurrent(-1)}
 function markKnown(){moveCurrent(1)}
 function markUnknown(){moveCurrent(-1)}
 function markActiveRecall(){moveCurrent(1)}
-function markForwardDone(){moveCurrent(1)}function beginMaviyeTest(){nextCard()}function markMaviye(){moveCurrent(1)}function markRecall(){moveCurrent(1)}function previousCard(){moveCurrent(-1)}
+function markForwardDone(){moveCurrent(1)}
+function beginMaviyeTest(){nextCard()}
+function markMaviye(){moveCurrent(1)}
+function markRecall(){moveCurrent(1)}
+function previousCard(){moveCurrent(-1)}
 function reveal(){const a=document.getElementById('answer'),b=document.getElementById('revealBtn');if(a){a.classList.remove('hidden');if(b){b.textContent='Cevap gösterildi';b.disabled=true;}}}
 function exportData(){
  const blob=new Blob([JSON.stringify({...db,format:'kese-backup-v3',exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
@@ -798,6 +878,28 @@ function closeDeckCards(){
  const p=document.getElementById('selectedDeckCards');
  if(p){p.dataset.deck='';p.innerHTML='<div class="empty">Kartları görmek için bir deste seç.</div>';}
 }
+function callStarterCards(deck){
+ if(!deck)return alert('Önce bir deste seç.');
+ const capacity=basketCapacity(2);
+ const inSecond=db.cards.filter(c=>c.deck===deck&&Number(c.basket)===2).length;
+ const queuedSecond=db.cards.filter(c=>c.deck===deck&&Number(c.queuedBasket)===2).length;
+ const free=Math.max(0,capacity-inSecond-queuedSecond);
+ if(!free){alert(`2. kese dolu. Kapasite ${capacity} kart. Önce 2. kesede yer açın.`);return;}
+ const starters=db.cards.filter(c=>c.deck===deck&&c.startPool===true)
+  .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+ if(!starters.length){alert('Başlangıç kesesinde çağrılacak kart kalmadı.');return;}
+ const amount=Math.min(free,capacity,starters.length);
+ for(let i=0;i<amount;i++){
+  const card=starters[i];card.startPool=false;card.basket=2;card.tourStage=2;delete card.queuedBasket;
+ }
+ db.activeBasket=db.activeBasket||{};
+ if(!Number(db.activeBasket[deck]))db.activeBasket[deck]=2;
+ save();
+ const studyDeck=document.getElementById('studyDeck');if(studyDeck&&studyDeck.value===deck){manualStudyBasket=2;recallDeck=deck;nextCard();}
+ renderBaskets();renderStudyBaskets();
+ alert(`${amount} kart başlangıç kesesinden 2. keseye alındı.`);
+}
+
 function renderBaskets(){
  const root=document.getElementById('basketOverview');if(!root)return;const picker=document.getElementById('basketDeckSelect');
  if(!db.decks.length){if(picker)picker.innerHTML='';root.innerHTML='<div class="empty">Henüz deste yok.</div>';return;}
@@ -809,21 +911,73 @@ function renderBaskets(){
   const isActive=Number(db.activeBasket?.[d.id])===n;
   const status=active===0?'Boş':isActive?'Şu anda çalışılıyor':'';
   const statusClass=active===0?'is-empty':isActive?'is-active':'';
-  return `<div class="basket-card basket-vessel-card"><div class="basket-head"><h3>${n}. Kese</h3></div><div class="basket-vessel" role="img" aria-label="${n}. kese: ${active}/${cap} kart"><div class="basket-vessel-fill" style="--fill:${fill}%"></div><span class="basket-vessel-count">${active}</span></div><div class="basket-vessel-status ${statusClass}">${status}</div><div class="basket-vessel-capacity">${cap} kapasiteli kese</div><button class="secondary basket-open-btn" style="width:100%;margin-top:10px" onclick="openBasketStudy('${d.id}',${n})">Bu kesede çalış</button></div>`;
+  return `<div class="basket-card basket-vessel-card"><div class="basket-head"><h3>${n}. Kese</h3></div><div class="basket-vessel" role="img" aria-label="${n}. kese: ${active}/${cap} kart"><div class="basket-vessel-fill" style="--fill:${fill}%"></div><span class="basket-vessel-count">${active}</span></div><div class="basket-vessel-status ${statusClass}">${status}</div><div class="basket-vessel-capacity">${cap} kapasiteli kese</div></div>`;
  }).join('');
  root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. İstediğin keseyi seçerek sırasını beklemeden çalışabilirsin.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Bir keseyi seç, kartlarını çalış ve istediğin başka keseye taşı.</p><p class="small">Kapasiteler: 2, 4, 8, 16, 32, 64… Hedef kese doluysa kart o kesenin kuyruğunda bekler.</p></div>`;
 }
+
+function renderStudyBaskets(){
+ const root=document.getElementById('studyBasketOverview');if(!root)return;
+ const deck=document.getElementById('studyDeck')?.value||db.decks[0]?.id;
+ if(!deck){root.innerHTML='<div class="empty">Önce bir deste seç.</div>';return;}
+ const d=db.decks.find(x=>x.id===deck);if(!d){root.innerHTML='<div class="empty">Deste bulunamadı.</div>';return;}
+ fillBasketQueues(deck);
+ const cards=db.cards.filter(c=>c.deck===deck);
+ const startCount=cards.filter(c=>c.startPool===true||Number(c.queuedBasket)>=2).length;
+ const max=Math.max(7,...cards.map(c=>Number(c.basket||c.queuedBasket||2)));
+ const rows=Array.from({length:Math.max(6,max-1)},(_,i)=>i+2).map(n=>{
+  const active=cards.filter(c=>Number(c.basket)===n).length,cap=basketCapacity(n);
+  const fill=Math.min(100,Math.max(0,active/cap*100));
+  const isActive=Number(db.activeBasket?.[deck])===n;
+  const isCurrent=false;
+  const status=active===0?'Boş':isActive?'Şu anda çalışılıyor':'';
+  const statusClass=active===0?'is-empty':isActive?'is-active':'';
+  return `<div class="basket-card basket-vessel-card"><div class="basket-head"><h3>${n}. Kese</h3></div><div class="basket-vessel" role="img" aria-label="${n}. kese: ${active}/${cap} kart"><div class="basket-vessel-fill" style="--fill:${fill}%"></div><span class="basket-vessel-count">${active}</span></div><div class="basket-vessel-status ${statusClass}">${status}</div><div class="basket-vessel-capacity">${cap} kapasiteli kese</div></div>`;
+ }).join('');
+ root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç</h3><span class="basket-pill">${startCount}</span></div></div><div class="basket-list">${rows}</div></div>`;
+}
+
 function openBasketStudy(deck,basket){
  const sel=document.getElementById('studyDeck');if(sel)sel.value=deck;
  recallDeck=deck;manualStudyBasket=Number(basket);studyBag=manualStudyBasket;
  showTab('study');nextCard();
 }
+function basketHasRoom(deck,target){
+ // Kuyrukta bekleyen kartlar da kapasiteyi rezerve eder; böylece iki kart aynı boşluğu kapamaz.
+ const inside=db.cards.filter(c=>c.deck===deck&&Number(c.basket)===target).length;
+ const waiting=db.cards.filter(c=>c.deck===deck&&Number(c.queuedBasket)===target).length;
+ return inside+waiting<basketCapacity(target);
+}
 function manualMoveCurrent(target){
  if(!current)return;
  const card=current,from=Number(card.basket)||2,to=Number(target);
- if(!Number.isInteger(to)||to<2||to===from)return alert('Farklı bir hedef kese seç.');
+ if(to!==from+1)return;
+ if(!basketHasRoom(card.deck,to)){
+  alert(`${to}. kese dolu. Kapasite ${basketCapacity(to)} kart. Önce ${to}. kesede yer açın.`);
+  return;
+ }
  card.lastReviewedAt=Date.now();
  moveCardToBasket(card,to);
+ current=null;save();
+ manualStudyBasket=from;
+ nextCard();
+}
+function manualMovePrevious(){
+ if(!current)return;
+ const card=current,from=Math.max(2,Number(card.basket)||2),to=from-1;
+ if(from>2&&!basketHasRoom(card.deck,to)){
+  alert(`${to}. kese dolu. Kapasite ${basketCapacity(to)} kart. Önce ${to}. kesede yer açın.`);
+  return;
+ }
+ card.lastReviewedAt=Date.now();
+ if(from>2){
+  moveCardToBasket(card,to);
+ }else{
+  // 2. kesede bilemediğin kart başlangıç havuzuna dönmez.
+  // Aynı kesede kalır; lastReviewedAt sıralaması A-B-A-B tekrar düzenini sağlar.
+  card.basket=2;card.tourStage=2;card.startPool=false;
+  delete card.queuedBasket;
+ }
  current=null;save();
  manualStudyBasket=from;
  nextCard();
