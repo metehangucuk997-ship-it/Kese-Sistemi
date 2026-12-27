@@ -165,7 +165,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   #basketOverview .basket-vessel{width:64px;height:76px}
 }
 
-</style>
+.maviye-actions select{min-width:110px;flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)} .basket-open-btn{font-size:13px;padding:9px 8px}\n</style>
 </head>
 <body>
 <div id="storageLoading" style="position:fixed;inset:0;z-index:9999;background:#f4f6fb;display:grid;place-items:center;padding:24px;text-align:center;color:#172033;font:600 16px system-ui">KESE verileri güvenli şekilde yükleniyor…</div>
@@ -264,7 +264,7 @@ function readKeseState(){return new Promise((resolve,reject)=>{const tx=idb.tran
 function readPendingSync(){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readonly'),r=tx.objectStore(IDB_STORE).get('syncMeta');r.onsuccess=()=>resolve(!!r.result?.pending);r.onerror=()=>reject(r.error);});}
 function writeKeseState(data,pending){return new Promise((resolve,reject)=>{const tx=idb.transaction(IDB_STORE,'readwrite'),store=tx.objectStore(IDB_STORE);store.put({id:'main',data});if(typeof pending==='boolean')store.put({id:'syncMeta',pending});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Kayıt işlemi iptal edildi.'));});}
 let db=fresh(),current=null,studyIndex=0,answered=0;
-let recallDeck=null,studyBag=null;
+let recallDeck=null,studyBag=null,manualStudyBasket=null;
 let selectedCardIds=new Set();
 
 function setSyncStatus(message){const el=document.getElementById('syncStatus');if(el)el.textContent=message;}
@@ -644,6 +644,19 @@ function nextCard(){
  ensureLearning();const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
  if(!cards.length){current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
  fillBasketQueues(deck);
+ if(manualStudyBasket!==null){
+  const manualPool=db.cards.filter(c=>c.deck===deck&&Number(c.basket)===Number(manualStudyBasket))
+   .sort((a,b)=>(Number(a.lastReviewedAt)||0)-(Number(b.lastReviewedAt)||0)||(Number(a.order)||0)-(Number(b.order)||0));
+  studyBag=Number(manualStudyBasket);
+  if(!manualPool.length){current=null;box.innerHTML=`<div class="empty">${studyBag}. kesede çalışılacak kart kalmadı.<br><br>Keseler sayfasından başka bir kese seçebilirsin.</div>`;document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
+  current=manualPool[0];renderStudyCard(current,0,manualPool.length,{stage:studyBag});
+  document.getElementById('studyCount').textContent=`${manualPool.length} kart · ${studyBag}. Kese`;
+  const maxStage=Math.max(7,...db.cards.filter(c=>c.deck===deck).map(c=>Math.max(Number(c.basket)||2,Number(c.queuedBasket)||2)))+1;
+  const targetOptions=Array.from({length:maxStage-1},(_,i)=>i+2).filter(n=>n!==studyBag).map(n=>`<option value="${n}" ${n===studyBag+1?'selected':''}>${n}. Kese</option>`).join('');
+  document.getElementById('recallChoices').innerHTML=`<div class="maviye-actions"><select id="manualBasketTarget" aria-label="Hedef kese">${targetOptions}</select><button class="study-action-forward" onclick="manualMoveCurrent(document.getElementById('manualBasketTarget').value)">Seçtiğim keseye taşı →</button></div>`;
+  const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`Manuel çalışma · ${studyBag}. Kese · ${manualPool.length}/${basketCapacity(studyBag)} kart`;
+  return;
+ }
  const occupied=db.cards.filter(c=>c.deck===deck&&Number(c.basket)>=2);
  const locked=Number(db.activeBasket?.[deck])||0;
  if(locked>=2&&occupied.some(c=>Number(c.basket)===locked))studyBag=locked;
@@ -796,9 +809,24 @@ function renderBaskets(){
   const isActive=Number(db.activeBasket?.[d.id])===n;
   const status=active===0?'Boş':isActive?'Şu anda çalışılıyor':'';
   const statusClass=active===0?'is-empty':isActive?'is-active':'';
-  return `<div class="basket-card basket-vessel-card"><div class="basket-head"><h3>${n}. Kese</h3></div><div class="basket-vessel" role="img" aria-label="${n}. kese: ${active}/${cap} kart"><div class="basket-vessel-fill" style="--fill:${fill}%"></div><span class="basket-vessel-count">${active}</span></div><div class="basket-vessel-status ${statusClass}">${status}</div><div class="basket-vessel-capacity">${cap} kapasiteli kese</div></div>`;
+  return `<div class="basket-card basket-vessel-card"><div class="basket-head"><h3>${n}. Kese</h3></div><div class="basket-vessel" role="img" aria-label="${n}. kese: ${active}/${cap} kart"><div class="basket-vessel-fill" style="--fill:${fill}%"></div><span class="basket-vessel-count">${active}</span></div><div class="basket-vessel-status ${statusClass}">${status}</div><div class="basket-vessel-capacity">${cap} kapasiteli kese</div><button class="secondary basket-open-btn" style="width:100%;margin-top:10px" onclick="openBasketStudy('${d.id}',${n})">Bu kesede çalış</button></div>`;
  }).join('');
- root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. Alt keseler tamamlanmadan üst kesenin kuyruğu açılmaz. Başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Keseler sınırsızdır. Her sonraki kese öncekinin iki katı kapasitededir.</p><p class="small">2. kese: 2 kart · 3. kese: 4 kart · 4. kese: 8 kart · 5. kese: 16 kart · 6. kese: 32 kart · 7. kese: 64 kart. Dolu bir kese varsa çalışma sırası en alt seviyedeki dolu keseye geçer. Başka kese dolmazsa mevcut kese boşalana kadar çalışılır; başlangıç havuzu yalnızca tüm keseler boşken 2. keseye kart verir.</p></div>`;
+ root.innerHTML=`<div class="basket-shell"><div class="basket-card"><div class="basket-head"><h3>Başlangıç kesesi</h3><span class="basket-pill">${startCount} kart</span></div><p class="basket-desc">Yeni kartlar burada bekler. İstediğin keseyi seçerek sırasını beklemeden çalışabilirsin.</p></div><div class="basket-list">${rows}</div><p class="basket-waiting">Bir keseyi seç, kartlarını çalış ve istediğin başka keseye taşı.</p><p class="small">Kapasiteler: 2, 4, 8, 16, 32, 64… Hedef kese doluysa kart o kesenin kuyruğunda bekler.</p></div>`;
+}
+function openBasketStudy(deck,basket){
+ const sel=document.getElementById('studyDeck');if(sel)sel.value=deck;
+ recallDeck=deck;manualStudyBasket=Number(basket);studyBag=manualStudyBasket;
+ showTab('study');nextCard();
+}
+function manualMoveCurrent(target){
+ if(!current)return;
+ const card=current,from=Number(card.basket)||2,to=Number(target);
+ if(!Number.isInteger(to)||to<2||to===from)return alert('Farklı bir hedef kese seç.');
+ card.lastReviewedAt=Date.now();
+ moveCardToBasket(card,to);
+ current=null;save();
+ manualStudyBasket=from;
+ nextCard();
 }
 function renderDecks(){document.getElementById('deckList').innerHTML=db.decks.map(d=>{const n=db.cards.filter(c=>c.deck===d.id).length;return `<div class="item"><div style="min-width:150px;flex:1"><strong>${esc(d.name)}</strong><p>${n} kart</p></div><div class="row"><button class="ghost" onclick="renameDeck('${d.id}')">Adını değiştir</button><button class="danger" onclick="deleteDeck('${d.id}')">Desteyi sil</button></div></div>`;}).join('')||'<div class="empty">Henüz deste yok.</div>';}
 function renameDeck(id){const d=db.decks.find(x=>x.id===id);if(!d)return;const n=prompt('Yeni deste adı:',d.name);if(n===null)return;if(!n.trim())return alert('Deste adı boş olamaz.');d.name=n.trim();save()}
