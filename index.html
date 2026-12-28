@@ -373,6 +373,7 @@ body.dark{background:#0b1422!important}
 <nav class="tabs">
 <button class="active" data-tab="home" onclick="showTab('home')">Genel Bakış</button>
 <button data-tab="study" onclick="showTab('study')">Çalış</button>
+<button data-tab="games" onclick="showTab('games');gameMenu()">Oyunlar</button>
 <button data-tab="cards" onclick="showTab('cards')">Kartlar</button>
 <button data-tab="decks" onclick="showTab('decks')">Desteler</button>
 <button data-tab="baskets" onclick="showTab('baskets')">Keseler</button>
@@ -399,6 +400,7 @@ body.dark{background:#0b1422!important}
 <p class="small">İleri çalışmada yeni kartları sırayla tamamla. Ardından tekrar hakkını kullan: her tekrar bir hak tüketir. Beyazda tut kartı beyaz bırakır; Maviye boya kartı bu döngüden çıkarır.</p>
 </div>
 </section>
+<section id="games" class="view hidden"><div class="panel"><h2>Oyunlar</h2><p class="muted">Oyunlar keselerdeki ilerlemeni değiştirmez.</p><select id="gameDeck" onchange="gameMenu()"></select><div id="gameBar" class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0"></div><div id="gameArea"></div></div></section>
 <section id="cards" class="view hidden">
 <div class="panel"><h2>Kart oluştur</h2><div class="field"><label>Deste</label><select id="cardDeck"></select></div><div class="field"><label>Ön yüz / Soru</label><textarea id="front" placeholder="Örneğin: Router nedir?"></textarea></div><div class="field"><label>Arka yüz / Cevap</label><textarea id="back" placeholder="Cevabı yaz..."></textarea></div><div class="row"><button onclick="addCard()">Kart ekle</button><button class="secondary" onclick="bulkToggle()">Toplu kart ekle</button></div>
 <div class="import-area sectiongap"><h3>Anki kartlarını aktar</h3><p class="small">Anki’den dışa aktardığın .txt dosyasını seç. Dosyadaki tüm kartlar yukarıda seçili olan desteye mevcut kartların üzerine eklenecek. Eski kartlar silinmez.</p><label class="import-button">📥 TXT dosyası seç <input type="file" accept=".txt,text/plain" onchange="importTxt(event)"></label><p class="small">TAB ile ayrılmış dosyalarda ilk sütun soru, ikinci sütun cevap olarak alınır.</p></div>
@@ -1163,5 +1165,84 @@ window.addEventListener('beforeunload',event=>{
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cloudDirty&&cloudReady)pushCloudState();});
 window.addEventListener('pagehide',bestEffortCloseSync);
 initializeStorage();
+</script>
+<script>
+const gMix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function gEl(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;(parent||document.getElementById('gameArea')).append(e);return e}
+function gBtn(text,fn,parent,cls){const b=gEl('button',text,parent,cls);b.onclick=fn;return b}
+function gGrid(){const g=gEl('div');g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0';return g}
+const gCards=()=>db.cards.filter(c=>c.deck===document.getElementById('gameDeck').value&&c.front&&c.back);
+const gClear=()=>document.getElementById('gameArea').replaceChildren();
+function gameMenu(){
+  const sel=document.getElementById('gameDeck'),old=sel.value;sel.replaceChildren();
+  db.decks.forEach(d=>gEl('option',d.name,sel).value=d.id);
+  if(db.decks.some(d=>d.id===old))sel.value=old;
+  const bar=document.getElementById('gameBar');bar.replaceChildren();gClear();
+  gBtn('Eşleştirme',gMatch,bar);gBtn('Çoktan seçmeli',()=>gRound(gChoice),bar);gBtn('Boşluk doldurma',()=>gRound(gCloze),bar);
+}
+function gDone(again){
+  gEl('h3','Destedeki tüm soruları doğru cevapladınız 🎉');gBtn('Tekrar oyna',again);
+}
+function gMatch(){
+  let queue=gCards(),wrong=new Set(),turn=1;
+  if(queue.length<2){gClear();return gEl('p','En az 2 kart gerekir.')}
+  (function next(){
+    gClear();
+    if(!queue.length){
+      if(!wrong.size)return gDone(gMatch);
+      queue=gCards().filter(c=>wrong.has(c.id));wrong=new Set();turn++;
+    }
+    const pick=[],rest=[],seen=new Set();
+    for(const c of queue){
+      if(pick.length<6&&!seen.has(c.front)&&!seen.has(c.back)){pick.push(c);seen.add(c.front).add(c.back)}else rest.push(c);
+    }
+    queue=rest;
+    gEl('p',`${turn}. tur, bu gruptan sonra ${queue.length} kart kaldı`,null,'muted');
+    const info=gEl('p','Çiftleri eşleştir.'),g=gGrid();let first=null,left=pick.length;
+    gMix(pick.flatMap((c,i)=>[[c.front,i,0],[c.back,i,1]])).forEach(([t,i,side])=>{const b=gBtn(t,()=>{
+      if(!first||first.side===side){if(first)first.b.style.outline='';first={b,i,side};b.style.outline='3px solid var(--amber)';return}
+      const o=first;first=null;o.b.style.outline='';
+      if(o.i===i){o.b.disabled=b.disabled=true;o.b.style.opacity=b.style.opacity=.35;
+        if(!--left){info.textContent='Bu grup tamam.';gBtn('Devam',next)}}
+      else{wrong.add(pick[i].id);wrong.add(pick[o.i].id);info.textContent='Olmadı, tekrar dene.'}
+    },g,'secondary')});
+  })();
+}
+function gRound(play){
+  let queue=gCards(),wrong=[],i=0,turn=1;
+  (function next(){
+    gClear();
+    if(!queue.length)return gEl('p','Bu destede kart yok.');
+    if(i===queue.length){
+      if(!wrong.length)return gDone(()=>gRound(play));
+      queue=wrong;wrong=[];i=0;turn++;
+    }
+    const c=queue[i];
+    gEl('p',`${turn}. tur, soru ${i+1}/${queue.length}`,null,'muted');
+    play(c,(good,answer)=>{if(!good)wrong.push(c);i++;gEl('p',good?'Doğru!':'Doğrusu: '+answer);gBtn('Devam',next)},next);
+  })();
+}
+function gChoice(c,done){
+  const wrong=gMix([...new Set(gCards().map(x=>x.back))].filter(x=>x!==c.back)).slice(0,3);
+  gEl('h3',c.front);
+  if(!wrong.length)return gEl('p','En az 2 farklı cevap gerekir.');
+  const g=gGrid();let answered=false;
+  gMix([c.back,...wrong]).forEach(t=>gBtn(t,()=>{if(answered)return;answered=true;
+    [...g.children].forEach(b=>{b.disabled=true;if(b.textContent===c.back)b.style.background='var(--green)'});done(t===c.back,c.back)},g,'secondary'));
+}
+const gNorm=t=>t.replace(/[İIı]/g,'i').toLowerCase().replace(/[.!?]/g,'').trim();
+function gCloze(c,done,again){
+  const ex=c.example||'';
+  const word=[c.front,c.back].find(w=>ex.toLowerCase().includes(w.toLowerCase()));
+  let answer;
+  if(word){const at=ex.toLowerCase().indexOf(word.toLowerCase());answer=ex.substr(at,word.length);
+    gEl('h3',ex.slice(0,at)+'_____'+ex.slice(at+word.length));gEl('p','İpucu: '+(word===c.front?c.back:c.front),null,'muted')}
+  else{answer=c.back;gEl('h3',c.front);gEl('p',[...answer].map((ch,i)=>ch===' '?'  ':i%2?'_':ch).join(' '))}
+  const inp=gEl('input');inp.placeholder='Eksik olanı tam yaz';inp.autocapitalize='off';
+  const check=()=>{if(inp.disabled||!inp.value.trim())return;inp.disabled=true;done(gNorm(inp.value)===gNorm(answer),answer)};
+  inp.onkeydown=e=>{if(e.key==='Enter')check()};
+  gBtn('Kontrol et',check);
+  gBtn(ex?'Örnek cümleyi değiştir':'Örnek cümle ekle',()=>{const v=prompt('İçinde kartın ön veya arka yüzü aynen geçen bir cümle:',ex);if(v===null)return;c.example=v.trim();save();again()},null,'secondary');
+}
 </script>
 </body></html>
