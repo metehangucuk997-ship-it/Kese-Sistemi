@@ -204,6 +204,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #studyBasketPanel .basket-toggle{padding:6px 10px;font-size:11px}
 @media(max-width:700px){#studyBasketPanel .basket-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+#gameArea{min-height:85vh;overflow-anchor:none}
 </style>
 <style>
 /* Görsel referans: koyu lacivert zemin, eski sade yazı karakteri ve cam kese */
@@ -1234,11 +1235,15 @@ function runGame(state){
   if(!good&&!state.wrong.includes(id))state.wrong.push(id);
   state.index++;
   gStore(state);
-  gClear();gEl('h3',good?'Doğru!':'Bu kart sonraki turda tekrar gelecek.');
-  if(!good)gEl('p','Doğru cevap: '+answer);
-  gBtn('Devam et',()=>runGame(state));
+  const msg=gEl('h3',good?'Doğru!':'Bu kart sonraki turda tekrar gelecek.');msg.style.textAlign='center';
+  if(good)return gLater(msg,()=>runGame(state));
+  gEl('p','Doğru cevap: '+answer).style.textAlign='center';
+  gCenter(gBtn('Devam et',()=>runGame(state)));
  });
 }
+// Ekran o sırada değişmediyse kısa bir süre sonra kendiliğinden sıradakine geçer.
+function gLater(marker,next){setTimeout(()=>{if(marker.isConnected)next()},800)}
+function gCenter(b){b.style.cssText='display:block;margin:12px auto;min-width:60%;min-height:48px'}
 function gMatch(){
  const cards=gCards();if(cards.length<2){gClear();return gEl('p','Eşleştirme için en az 2 kart gerekir.')}
  // Matching uses the same persisted round queue; each group is only considered complete when all pairs are matched.
@@ -1260,7 +1265,7 @@ function runMatch(state){
   const b=ev.currentTarget;if(b.disabled)return;
   if(!first||first.side===side){if(first)first.b.style.outline='';first={b,i,side};b.style.outline='3px solid var(--amber)';return}
   const prev=first;first=null;prev.b.style.outline='';
-  if(prev.i===i){prev.b.disabled=b.disabled=true;prev.b.style.opacity=b.style.opacity=.35;if(!--left){state.wrong.push(...(state.groupWrong||[]));state.groupWrong=[];state.index+=pick.length;gStore(state);info.textContent='Bu grup tamamlandı.';gBtn('Devam',()=>runMatch(state),grid)}}
+  if(prev.i===i){prev.b.disabled=b.disabled=true;prev.b.style.opacity=b.style.opacity=.35;if(!--left){state.wrong.push(...(state.groupWrong||[]));state.groupWrong=[];state.index+=pick.length;gStore(state);info.textContent='Bu grup tamamlandı.';gLater(info,()=>runMatch(state))}}
   else{failed.add(pick[prev.i].id);failed.add(pick[i].id);info.textContent='Yanlış eşleşme. Bu kartlar sonraki turda tekrar gelecek.';prev.b.disabled=b.disabled=true;prev.b.style.opacity=b.style.opacity=.45}
   if(failed.size)state.groupWrong=[...failed];
   gStore(state);
@@ -1275,6 +1280,7 @@ function gChoice(c,done){
  const g=gGrid();let answered=false;
  gMix([c.back,...wrong]).forEach(t=>gBtn(t,ev=>{if(answered)return;answered=true;
   [...g.children].forEach(b=>{b.disabled=true;if(b.textContent===c.back)b.style.background='var(--green)'});
+  if(t!==c.back)ev.currentTarget.style.background='#e57373';
   done(t===c.back,c.back);
  },g,'secondary'));
 }
