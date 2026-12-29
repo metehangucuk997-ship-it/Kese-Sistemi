@@ -437,14 +437,14 @@ let cloudPollTimer=null, cloudAutoSyncTimer=null, lastCloudUpdatedAt=null, cloud
 let idb=null, storageMode='indexeddb', saveQueue=Promise.resolve();
 const CLOUD_AUTO_SYNC_MS=12*60*60*1000;
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-function fresh(){return {decks:[{id:'default',name:'Varsayılan deste'}],cards:[],batches:[],unlockedBaskets:{},studyPositions:{},learning:{pending:{},sessions:{},cursor:{},forwardAmount:1,maviye:{},continueThreshold:15},tourProgress:{},theme:'light'}}
+function fresh(){return {decks:[{id:'default',name:'Varsayılan deste'}],cards:[],batches:[],unlockedBaskets:{},studyPositions:{},learning:{pending:{},sessions:{},cursor:{},forwardAmount:1,maviye:{},continueThreshold:15},tourProgress:{},gameProgress:{},theme:'light'}}
 function loadLegacy(){
  try{
   const x=JSON.parse(localStorage.getItem(KEY));
   if(!x||!Array.isArray(x.cards)||!Array.isArray(x.decks))return null;
   x.batches=Array.isArray(x.batches)?x.batches:[];
   x.unlockedBaskets=x.unlockedBaskets||{};
-  x.studyPositions=x.studyPositions||{};
+  x.studyPositions=x.studyPositions||{};x.gameProgress=x.gameProgress||{};
   return x;
  }catch{return null}
 }
@@ -497,7 +497,7 @@ async function activateCloudSession(session){
   const {data,error}=await supabaseClient.from('kese_states').select('state,updated_at').eq('user_id',cloudUser.id).maybeSingle();
   if(error)throw error;
   if(data&&data.state&&Array.isArray(data.state.cards)&&Array.isArray(data.state.decks)&&!localPending){
-   db={...fresh(),...data.state,batches:Array.isArray(data.state.batches)?data.state.batches:[],unlockedBaskets:data.state.unlockedBaskets||{},studyPositions:data.state.studyPositions||{}};
+   db={...fresh(),...data.state,batches:Array.isArray(data.state.batches)?data.state.batches:[],unlockedBaskets:data.state.unlockedBaskets||{},studyPositions:data.state.studyPositions||{},gameProgress:data.state.gameProgress||{}};
    ensureBatches();
    if(storageMode==='indexeddb'&&idb)await writeKeseState(db,false);else localStorage.setItem(KEY,JSON.stringify(db));
    lastCloudUpdatedAt=data.updated_at||null;renderAll();setSyncStatus('☁ Bulutla eşitlendi');
@@ -515,7 +515,7 @@ async function activateCloudSession(session){
     const incoming=payload.new;
     if(!incoming?.state||cloudDirty||cloudSyncRunning)return;
     if(lastCloudUpdatedAt&&incoming.updated_at&&new Date(incoming.updated_at)<=new Date(lastCloudUpdatedAt))return;
-    db={...fresh(),...incoming.state,batches:Array.isArray(incoming.state.batches)?incoming.state.batches:[],unlockedBaskets:incoming.state.unlockedBaskets||{},studyPositions:incoming.state.studyPositions||{}};
+    db={...fresh(),...incoming.state,batches:Array.isArray(incoming.state.batches)?incoming.state.batches:[],unlockedBaskets:incoming.state.unlockedBaskets||{},studyPositions:incoming.state.studyPositions||{},gameProgress:incoming.state.gameProgress||{}};
     ensureBatches();
     if(storageMode==='indexeddb'&&idb)await writeKeseState(db,false);else localStorage.setItem(KEY,JSON.stringify(db));
     lastCloudUpdatedAt=incoming.updated_at||lastCloudUpdatedAt;renderAll();
@@ -590,7 +590,7 @@ async function pollCloudChanges(){
   const {data,error}=await supabaseClient.from('kese_states').select('state,updated_at').eq('user_id',cloudUser.id).maybeSingle();
   if(error)throw error;if(!data?.state||!data.updated_at)return;
   if(!lastCloudUpdatedAt||new Date(data.updated_at)>new Date(lastCloudUpdatedAt)){
-   db={...fresh(),...data.state,batches:Array.isArray(data.state.batches)?data.state.batches:[],unlockedBaskets:data.state.unlockedBaskets||{},studyPositions:data.state.studyPositions||{}};ensureBatches();
+   db={...fresh(),...data.state,batches:Array.isArray(data.state.batches)?data.state.batches:[],unlockedBaskets:data.state.unlockedBaskets||{},studyPositions:data.state.studyPositions||{},gameProgress:data.state.gameProgress||{}};ensureBatches();
    if(storageMode==='indexeddb'&&idb)await writeKeseState(db,false);else localStorage.setItem(KEY,JSON.stringify(db));
    lastCloudUpdatedAt=data.updated_at;renderAll();setSyncStatus('☁ Diğer cihazdan güncellendi · '+new Date().toLocaleTimeString());
   }
@@ -1173,76 +1173,107 @@ function gBtn(text,fn,parent,cls){const b=gEl('button',text,parent,cls);b.onclic
 function gGrid(){const g=gEl('div');g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0';return g}
 const gCards=()=>db.cards.filter(c=>c.deck===document.getElementById('gameDeck').value&&c.front&&c.back);
 const gClear=()=>document.getElementById('gameArea').replaceChildren();
+const gProgress=()=>{db.gameProgress=db.gameProgress||{};return db.gameProgress[document.getElementById('gameDeck').value]||null};
+function gStore(state){db.gameProgress=db.gameProgress||{};db.gameProgress[document.getElementById('gameDeck').value]=state;save()}
 function gameMenu(){
-  const sel=document.getElementById('gameDeck'),old=sel.value;sel.replaceChildren();
-  db.decks.forEach(d=>gEl('option',d.name,sel).value=d.id);
-  if(db.decks.some(d=>d.id===old))sel.value=old;
-  const bar=document.getElementById('gameBar');bar.replaceChildren();gClear();
-  gBtn('Eşleştirme',gMatch,bar);gBtn('Çoktan seçmeli',()=>gRound(gChoice),bar);gBtn('Boşluk doldurma',()=>gRound(gCloze),bar);
+ const sel=document.getElementById('gameDeck'),old=sel.value;sel.replaceChildren();
+ db.decks.forEach(d=>gEl('option',d.name,sel).value=d.id);
+ if(db.decks.some(d=>d.id===old))sel.value=old;
+ const bar=document.getElementById('gameBar');bar.replaceChildren();gClear();
+ const progress=gProgress();
+ if(progress&&progress.status==='active'){
+  gEl('p',`Kaydedilmiş oyun: ${progress.turn}. tur · ${progress.queue.length-progress.index} kart sırada`,bar,'muted');
+  gBtn('Kaldığım yerden devam et',()=>resumeGame(),bar);
+ }
+ gBtn('Eşleştirme',gMatch,bar);gBtn('Çoktan seçmeli',()=>gRound('choice'),bar);gBtn('Boşluk doldurma',()=>gRound('cloze'),bar);
 }
-function gDone(again){
-  gEl('h3','Destedeki tüm soruları doğru cevapladınız 🎉');gBtn('Tekrar oyna',again);
+function gDone(){
+ const deckId=document.getElementById('gameDeck').value;
+ db.gameProgress=db.gameProgress||{};db.gameProgress[deckId]={status:'complete',turn:0,queue:[],wrong:[],index:0};save();gClear();
+ gEl('h2','Tebrikler, oyun bitti! 🎉');gEl('p','Destendeki bütün kartları doğru bildin. İstersen tüm desteyi baştan çalışabilirsin.');
+ gBtn('Tekrar oyna',()=>startGame(document.getElementById('gameMode')?.value||'choice'));
 }
+function startGame(mode){
+ const cards=gCards();if(!cards.length){gClear();return gEl('p','Bu destede henüz kart yok.')}
+ const state={status:'active',mode,turn:1,queue:cards.map(c=>c.id),wrong:[],index:0,deckSize:cards.length};
+ gStore(state);runGame(state);
+}
+function resumeGame(){const state=gProgress();if(!state||state.status!=='active')return gameMenu();runGame(state)}
+function runGame(state){
+ const deckCards=gCards(),byId=new Map(deckCards.map(c=>[c.id,c]));
+ // New cards are appended to the current deck's final round, never inserted ahead of existing cards.
+ const known=new Set([...state.queue,...state.wrong]);
+ const newCards=deckCards.filter(c=>!known.has(c.id));
+ if(newCards.length){state.queue.push(...newCards.map(c=>c.id));state.deckSize+=newCards.length;gStore(state)}
+ gClear();
+ if(state.index>=state.queue.length){
+  if(state.wrong.length){
+   state.queue=[...new Set(state.wrong)];state.wrong=[];state.index=0;state.turn++;gStore(state);
+  }else{return gDone()}
+ }
+ const id=state.queue[state.index],card=byId.get(id);
+ if(!card){state.index++;gStore(state);return runGame(state)}
+ gEl('p',`${state.turn}. tur · ${state.index+1}/${state.queue.length} · Toplam ${state.deckSize} kart`,null,'muted');
+ gEl('p',`Bu turda kalan: ${state.queue.length-state.index} · Sonraki tura kalan: ${state.wrong.length}`,null,'muted');
+ const play=state.mode==='cloze'?gCloze:gChoice;
+ play(card,(good,answer)=>{
+  if(!good&&!state.wrong.includes(id))state.wrong.push(id);
+  state.index++;
+  gStore(state);
+  gClear();gEl('h3',good?'Doğru!':'Bu kart sonraki turda tekrar gelecek.');
+  if(!good)gEl('p','Doğru cevap: '+answer);
+  gBtn('Devam et',()=>runGame(state));
+ });
+}
+function gRound(mode){startGame(mode)}
 function gMatch(){
-  let queue=gCards(),wrong=new Set(),turn=1;
-  if(queue.length<2){gClear();return gEl('p','En az 2 kart gerekir.')}
-  (function next(){
-    gClear();
-    if(!queue.length){
-      if(!wrong.size)return gDone(gMatch);
-      queue=gCards().filter(c=>wrong.has(c.id));wrong=new Set();turn++;
-    }
-    const pick=[],rest=[],seen=new Set();
-    for(const c of queue){
-      if(pick.length<6&&!seen.has(c.front)&&!seen.has(c.back)){pick.push(c);seen.add(c.front).add(c.back)}else rest.push(c);
-    }
-    queue=rest;
-    gEl('p',`${turn}. tur, bu gruptan sonra ${queue.length} kart kaldı`,null,'muted');
-    const info=gEl('p','Çiftleri eşleştir.'),g=gGrid();let first=null,left=pick.length;
-    gMix(pick.flatMap((c,i)=>[[c.front,i,0],[c.back,i,1]])).forEach(([t,i,side])=>{const b=gBtn(t,()=>{
-      if(!first||first.side===side){if(first)first.b.style.outline='';first={b,i,side};b.style.outline='3px solid var(--amber)';return}
-      const o=first;first=null;o.b.style.outline='';
-      if(o.i===i){o.b.disabled=b.disabled=true;o.b.style.opacity=b.style.opacity=.35;
-        if(!--left){info.textContent='Bu grup tamam.';gBtn('Devam',next)}}
-      else{wrong.add(pick[i].id);wrong.add(pick[o.i].id);info.textContent='Olmadı, tekrar dene.'}
-    },g,'secondary')});
-  })();
+ const cards=gCards();if(cards.length<2){gClear();return gEl('p','Eşleştirme için en az 2 kart gerekir.')}
+ // Matching uses the same persisted round queue; each group is only considered complete when all pairs are matched.
+ const state={status:'active',mode:'match',turn:1,queue:cards.map(c=>c.id),wrong:[],index:0,deckSize:cards.length,groupWrong:[]};
+ gStore(state);runMatch(state);
 }
-function gRound(play){
-  let queue=gCards(),wrong=[],i=0,turn=1;
-  (function next(){
-    gClear();
-    if(!queue.length)return gEl('p','Bu destede kart yok.');
-    if(i===queue.length){
-      if(!wrong.length)return gDone(()=>gRound(play));
-      queue=wrong;wrong=[];i=0;turn++;
-    }
-    const c=queue[i];
-    gEl('p',`${turn}. tur, soru ${i+1}/${queue.length}`,null,'muted');
-    play(c,(good,answer)=>{if(!good)wrong.push(c);i++;gEl('p',good?'Doğru!':'Doğrusu: '+answer);gBtn('Devam',next)},next);
-  })();
+function runMatch(state){
+ const byId=new Map(gCards().map(c=>[c.id,c]));
+ const known=new Set([...state.queue,...state.wrong]);
+ const added=gCards().filter(c=>!known.has(c.id));if(added.length){state.queue.push(...added.map(c=>c.id));state.deckSize+=added.length;gStore(state)}
+ if(state.index>=state.queue.length){
+  if(state.wrong.length){state.queue=[...new Set(state.wrong)];state.wrong=[];state.index=0;state.turn++;gStore(state)}
+  else return gDone();
+ }
+ const groupIds=state.queue.slice(state.index,state.index+4),pick=groupIds.map(id=>byId.get(id)).filter(Boolean);
+ if(!pick.length){state.index=state.queue.length;gStore(state);return runMatch(state)}
+ gClear();gEl('p',`${state.turn}. tur · ${Math.min(state.index+1,state.queue.length)}/${state.queue.length} · ${state.deckSize} kartlık deste`,null,'muted');
+ const info=gEl('p','Soru ve cevap çiftlerini eşleştir.');const grid=gGrid();let first=null,left=pick.length,failed=new Set();
+ gMix(pick.flatMap((c,i)=>[[c.front,i,0],[c.back,i,1]])).forEach(([txt,i,side])=>gBtn(txt,ev=>{
+  const b=ev.currentTarget;if(b.disabled)return;
+  if(!first||first.side===side){if(first)first.b.style.outline='';first={b,i,side};b.style.outline='3px solid var(--amber)';return}
+  const prev=first;first=null;prev.b.style.outline='';
+  if(prev.i===i){prev.b.disabled=b.disabled=true;prev.b.style.opacity=b.style.opacity=.35;if(!--left){state.wrong.push(...(state.groupWrong||[]));state.groupWrong=[];state.index+=pick.length;gStore(state);info.textContent='Bu grup tamamlandı.';gBtn('Devam',()=>runMatch(state),grid)}}
+  else{failed.add(pick[prev.i].id);failed.add(pick[i].id);info.textContent='Yanlış eşleşme. Bu kartlar sonraki turda tekrar gelecek.';prev.b.disabled=b.disabled=true;prev.b.style.opacity=b.style.opacity=.45}
+  if(failed.size)state.groupWrong=[...failed];
+  gStore(state);
+ },grid,'secondary'));
+ // Once a group is complete, all missed cards are added to the next round.
+ const oldContinue=()=>{state.wrong.push(...(state.groupWrong||[]));state.groupWrong=[];state.index+=pick.length;gStore(state);runMatch(state)};
+ if(pick.length)gBtn('Grubu bitir',oldContinue);
 }
 function gChoice(c,done){
-  const wrong=gMix([...new Set(gCards().map(x=>x.back))].filter(x=>x!==c.back)).slice(0,3);
-  gEl('h3',c.front);
-  if(!wrong.length)return gEl('p','En az 2 farklı cevap gerekir.');
-  const g=gGrid();let answered=false;
-  gMix([c.back,...wrong]).forEach(t=>gBtn(t,()=>{if(answered)return;answered=true;
-    [...g.children].forEach(b=>{b.disabled=true;if(b.textContent===c.back)b.style.background='var(--green)'});done(t===c.back,c.back)},g,'secondary'));
+ const wrong=gMix([...new Set(gCards().map(x=>x.back))].filter(x=>x!==c.back)).slice(0,3);
+ gEl('h3',c.front);if(!wrong.length)return gEl('p','En az 2 farklı cevap gerekir.');
+ const g=gGrid();let answered=false;
+ gMix([c.back,...wrong]).forEach(t=>gBtn(t,ev=>{if(answered)return;answered=true;
+  [...g.children].forEach(b=>{b.disabled=true;if(b.textContent===c.back)b.style.background='var(--green)'});
+  done(t===c.back,c.back);
+ },g,'secondary'));
 }
 const gNorm=t=>t.replace(/[İIı]/g,'i').toLowerCase().replace(/[.!?]/g,'').trim();
-function gCloze(c,done,again){
-  const ex=c.example||'';
-  const word=[c.front,c.back].find(w=>ex.toLowerCase().includes(w.toLowerCase()));
-  let answer;
-  if(word){const at=ex.toLowerCase().indexOf(word.toLowerCase());answer=ex.substr(at,word.length);
-    gEl('h3',ex.slice(0,at)+'_____'+ex.slice(at+word.length));gEl('p','İpucu: '+(word===c.front?c.back:c.front),null,'muted')}
-  else{answer=c.back;gEl('h3',c.front);gEl('p',[...answer].map((ch,i)=>ch===' '?'  ':i%2?'_':ch).join(' '))}
-  const inp=gEl('input');inp.placeholder='Eksik olanı tam yaz';inp.autocapitalize='off';
-  const check=()=>{if(inp.disabled||!inp.value.trim())return;inp.disabled=true;done(gNorm(inp.value)===gNorm(answer),answer)};
-  inp.onkeydown=e=>{if(e.key==='Enter')check()};
-  gBtn('Kontrol et',check);
-  gBtn(ex?'Örnek cümleyi değiştir':'Örnek cümle ekle',()=>{const v=prompt('İçinde kartın ön veya arka yüzü aynen geçen bir cümle:',ex);if(v===null)return;c.example=v.trim();save();again()},null,'secondary');
+function gCloze(c,done){
+ const ex=c.example||'',word=[c.front,c.back].find(w=>ex.toLowerCase().includes(w.toLowerCase()));let answer;
+ if(word){const at=ex.toLowerCase().indexOf(word.toLowerCase());answer=ex.substr(at,word.length);gEl('h3',ex.slice(0,at)+'_____'+ex.slice(at+word.length));gEl('p','İpucu: '+(word===c.front?c.back:c.front),null,'muted')}
+ else{answer=c.back;gEl('h3',c.front);gEl('p',[...answer].map((ch,i)=>ch===' '?'  ':i%2?'_':ch).join(' '))}
+ const inp=gEl('input');inp.placeholder='Eksik olanı tam yaz';inp.autocapitalize='off';
+ const check=()=>{if(inp.disabled||!inp.value.trim())return;inp.disabled=true;done(gNorm(inp.value)===gNorm(answer),answer)};
+ inp.onkeydown=e=>{if(e.key==='Enter')check()};gBtn('Kontrol et',check);
 }
 </script>
 </body></html>
