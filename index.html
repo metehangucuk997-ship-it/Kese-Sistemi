@@ -942,16 +942,6 @@ function renderLearn(deck,cards){
 let planMonth=0,planOpen=false,planTimer=null;
 function dk(n=0,from){const d=from?new Date(from+'T12:00'):new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function planCfg(kind){db.planCfg=db.planCfg||{};return db.planCfg[kind]=db.planCfg[kind]||{iv:[1,3,7,14,30],per:1,fresh:10};}
-// "30:1" = 30 gün boyunca her gün. Tek sayı = bir sonraki tekrara kadar o kadar gün.
-function parsePlan(text){
- const out=[];
- (String(text).match(/\d+(\s*:\s*\d+)?/g)||[]).forEach(part=>{
-  const [a,b]=part.split(':').map(Number);
-  if(b===undefined){if(a>=1)out.push(a);}
-  else if(a>=1&&b>=1)for(let i=0;i<Math.min(1000,Math.max(1,Math.floor(a/b)));i++)out.push(b);
- });
- return out;
-}
 function renderPlan(kind,cards){
  const cfg=planCfg(kind),today=dk();let added=false;
  // Yeni kartlar yalnızca bugüne, günlük sınır kadar alınır; ileri günlere önceden yazılmaz.
@@ -1003,21 +993,21 @@ function renderPlan(kind,cards){
   };
   el.querySelector('[data-grid]').append(b);
  }
- // Aşamalar: "[30] gün boyunca [1] günde bir" satırları.
- const phases=cfg.phases||(cfg.txt?.includes(':')?cfg.txt.match(/\d+\s*:\s*\d+/g).map(x=>x.split(':').map(Number)):cfg.iv.map(n=>[n,n]));
+ // Aralıklar: her satır "N. tekrar: X gün sonra".
+ if(cfg.phases){cfg.iv=cfg.iv.filter((v,i)=>v!==cfg.iv[i-1]);delete cfg.phases;delete cfg.txt;}
  const wrap=el.querySelector('[data-phases]');
- const apply=list=>{cfg.phases=list;cfg.iv=parsePlan(list.map(x=>x.join(':')).join(','));save();nextCard();};
+ const apply=list=>{cfg.iv=list;save();nextCard();};
  const addButton=(text,fn,parent)=>{const b=document.createElement('button');b.className='secondary';b.textContent=text;b.onclick=fn;parent.append(b);};
- wrap.innerHTML='<b>Tekrar aşamaları</b>';
- phases.forEach((ph,n)=>{
-  const row=document.createElement('div');row.className='small';row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0';
-  row.innerHTML=`${n+1}. <input type="number" min="1" value="${ph[0]}" style="width:70px"> gün boyunca <input type="number" min="1" value="${ph[1]}" style="width:60px"> günde bir`;
-  const inputs=row.querySelectorAll('input');
-  inputs.forEach(i=>i.onchange=()=>{const list=phases.map(x=>[...x]);list[n]=[...inputs].map(x=>Math.max(1,Math.floor(Number(x.value))||1));apply(list);});
-  if(phases.length>1)addButton('Sil',()=>apply(phases.filter((_,k)=>k!==n)),row);
+ wrap.innerHTML='<b>Kaç gün sonra gelsin?</b>';
+ cfg.iv.forEach((days,n)=>{
+  const row=document.createElement('div');row.className='small';row.style.cssText='display:flex;gap:6px;align-items:center;margin:8px 0';
+  row.innerHTML=`${n+1}. tekrar: <input type="number" min="1" value="${days}" style="width:80px"> gün sonra`;
+  const input=row.querySelector('input');
+  input.onchange=()=>{const list=[...cfg.iv];list[n]=Math.max(1,Math.floor(Number(input.value))||1);apply(list);};
+  if(cfg.iv.length>1)addButton('Sil',()=>apply(cfg.iv.filter((_,k)=>k!==n)),row);
   wrap.append(row);
  });
- addButton('+ Aşama ekle',()=>apply([...phases,[30,7]]),wrap);
+ addButton('+ Tekrar ekle',()=>apply([...cfg.iv,cfg.iv[cfg.iv.length-1]]),wrap);
  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{planMonth+=Number(b.dataset.m);nextCard();});
  el.querySelectorAll('[data-c]').forEach(i=>i.onchange=()=>{const k=i.dataset.c;
   if(k==='iv'){const v=parsePlan(i.value);if(v.length){cfg.iv=v;cfg.txt=i.value.trim();}}else if(k==='hours')cfg.hours=(i.value.match(/\d{1,2}[:.]\d{2}/g)||[]).map(v=>v.replace('.',':').padStart(5,'0')).filter(v=>v<'24:00'&&v.slice(3)<'60').sort();else cfg[k]=Math.max(1,Math.floor(Number(i.value))||1);
@@ -1042,7 +1032,7 @@ function renderEz(deck,cards){
  if(!card)return freeCard(null,'Çalışılacak kart yok.',[]);
  const levels=[...new Set(cards.map(c=>c.ez.lvl))].sort((a,b)=>a-b);
  const summary=document.createElement('div');summary.className='note sectiongap';
- summary.innerHTML=levels.map(l=>`${l}. havuz: ${cards.filter(c=>c.ez.lvl===l).length} kart · hedef ${targetOf(l)||'henüz yok'}`).join('<br>');
+ summary.innerHTML=levels.map(l=>`<div class="row between"><b>${l}. hedefte: ${cards.filter(c=>c.ez.lvl===l).length} kart</b><span>${targetOf(l)?targetOf(l)+' tekrar':'hedef henüz yok'}</span></div>`).join('');
  // Her havuzun hedefi bir kez sorulur ve o havuzdaki bütün kartlar için geçerlidir.
  const l=card.ez.lvl;
  if(!targetOf(l)){
@@ -1063,7 +1053,13 @@ function renderEz(deck,cards){
  const set=document.createElement('details');set.className='sectiongap';
  set.innerHTML=`<summary>Ayarlar</summary>${[...new Set([1,...levels.filter(x=>targetOf(x))])].map(x=>`<label class="small">${x}. havuz hedefi<input type="number" min="1" data-l="${x}" value="${targetOf(x)}"></label>`).join('')}<label class="small">Kaç kart 1. hedefi bitirince üst tur başlasın<input type="number" min="1" data-g value="${group}"></label>`;
  set.querySelectorAll('input').forEach(i=>i.onchange=()=>{const v=Math.max(1,Math.floor(Number(i.value))||1);if('g' in i.dataset)db.ezGroup=v;else if(i.dataset.l==='1')db.ezFirst=v;else targets[i.dataset.l]=v;save();nextCard();});
- host().append(nav,summary,set);
+ const jump=document.createElement('div');jump.className='sectiongap';jump.style.cssText='display:flex;gap:8px';
+ const first1=document.createElement('button');first1.className='secondary';first1.textContent='⏮ İlk kart';
+ const pick=document.createElement('select');pick.style.cssText='flex:1;min-width:0';
+ pool.forEach((c,i)=>pick.add(new Option(String(i+1),c.id,false,c===card)));
+ const to=id=>{run.pos=id;save();nextCard();};
+ first1.onclick=()=>to(pool[0].id);pick.onchange=()=>to(pick.value);jump.append(first1,pick);
+ host().append(summary,nav,jump,set);
 }
 function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
 function moveCurrent(direction){
