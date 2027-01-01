@@ -391,6 +391,7 @@ body.dark{background:#0b1422!important}
 <div class="row sectiongap" style="align-items:end">
  <div class="small" id="studyPosition"></div>
 </div>
+<select id="studyMethod" class="sectiongap" onchange="setStudyMethod(this.value)"><option value="kese">Klasik kese</option><option value="count">Sayaçlı kese</option><option value="learn">Öğrenene kadar (3 doğru)</option><option value="plan">Sabit takvim</option><option value="ez">İlkokul ezberi (sınırsız hedef)</option></select>
 <div class="cardbox studycard sectiongap" id="studyCard"><div class="empty">Çalışmaya başlamak için bir deste seç.</div></div>
 <div class="sectiongap"><button class="secondary hidden" id="revealBtn" onclick="reveal()">Cevabı göster</button></div>
 <div class="row between sectiongap"><span class="small" id="studyCount"></span><span class="small" id="studyMode"></span></div>
@@ -829,6 +830,9 @@ function renderStudyCard(card,index,total,st){
 function nextCard(){
  ensureLearning();
  const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
+ const method=db.studyMethod;
+ ['studyBasketPanel','recallProgress'].forEach(id=>document.getElementById(id)?.classList.toggle('hidden',['learn','plan','ez'].includes(method)));
+ if(cards.length&&['learn','plan','ez'].includes(method)){document.getElementById('studyMethod').value=method;renderStudyBaskets();return method==='learn'?renderLearn(deck,cards):method==='ez'?renderEz(deck,cards):renderPlan(method,cards);}
  renderStudyBaskets();
  if(!cards.length){current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
  fillBasketQueues(deck);
@@ -886,6 +890,180 @@ function nextCard(){
  document.getElementById('recallChoices').innerHTML='<div class="maviye-actions"><button class="study-action-repeat" onclick="markUnknown()">Bilemedim</button><button class="study-action-forward" onclick="markKnown()">Bildim</button></div>';
  const prog=document.getElementById('recallProgress');if(prog)prog.textContent=`${locked}. Kese · ${pool.length}/${basketCapacity(locked)} kart`;
  renderBaskets();renderStudyBaskets();
+ applyStudyMethod();
+}
+// Klasik ve sayaçlı kese aynı keseleri kullanır. Diğer yöntemler kendi kaydını tutar, keselere dokunmaz.
+function setStudyMethod(v){db.studyMethod=v;save();nextCard();}
+function applyStudyMethod(){
+ const method=db.studyMethod==='count'?'count':'kese';document.getElementById('studyMethod').value=method;
+ if(current&&method==='count')renderCounter(document.getElementById('recallChoices'));
+}
+function repTargetFor(n){return Number(db.repTargets?.[n])||5*(n-1);}
+function renderCounter(choices){
+ const card=current,n=Number(card.basket),target=repTargetFor(n);
+ if(card.repBasket!==n){card.repBasket=n;card.reps=0;}
+ const rows=[...new Set([2,3,4,5,6,n])].sort((a,b)=>a-b).map(k=>`<label class="row between small">${k}. kese hedefi<input type="number" min="1" data-k="${k}" value="${repTargetFor(k)}" style="width:90px"></label>`).join('');
+ choices.innerHTML=`<div id="repText" style="text-align:center;font-size:28px;font-weight:700"></div><button id="repAdd" style="display:block;width:100%;min-height:72px;font-size:20px;margin:8px 0">+1 Tekrar ettim</button><div class="row between"><button class="secondary" id="repUndo">−1 Geri al</button><button class="secondary" id="repNext">Sonraki kart</button></div><details class="sectiongap"><summary>Kese hedefleri</summary>${rows}</details>`;
+ const show=()=>document.getElementById('repText').textContent=`${card.reps} / ${target}`;show();
+ document.getElementById('repAdd').onclick=()=>{
+  card.reps++;card.count=(Number(card.count)||0)+1;
+  if(card.reps>=target){card.reps=0;moveCurrent(1);return;}
+  show();save();
+ };
+ document.getElementById('repUndo').onclick=()=>{if(!card.reps)return;card.reps--;card.count=Math.max(0,(Number(card.count)||0)-1);show();save();};
+ document.getElementById('repNext').onclick=()=>moveCurrent(-1);
+ choices.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{db.repTargets=db.repTargets||{};db.repTargets[i.dataset.k]=Math.max(1,Math.floor(Number(i.value))||1);save();nextCard();});
+}
+function freeCard(card,info,buttons){
+ const box=document.getElementById('studyCard'),choices=document.getElementById('recallChoices');
+ document.getElementById('studyCount').textContent=info;
+ document.getElementById('studyPosition').textContent=document.getElementById('studyMode').textContent='';
+ const prog=document.getElementById('recallProgress');if(prog)prog.textContent=info;
+ choices.innerHTML='';current=null;
+ if(!card){box.onclick=null;box.innerHTML='<div class="empty"></div>';box.firstChild.textContent=info;}
+ else{box.onclick=()=>reveal();box.innerHTML=`<div class="face">${esc(card.front)}</div><div class="small">Cevabı görmek için karta dokun</div><div id="answer" class="answer hidden">${esc(card.back)}</div>`;}
+ const row=document.createElement('div');row.style.cssText='display:flex;gap:8px';choices.append(row);
+ buttons.forEach(([label,fn])=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='flex:1;min-height:52px';b.onclick=fn;row.append(b);});
+}
+function renderLearn(deck,cards){
+ db.learnRuns=db.learnRuns||{};
+ const run=db.learnRuns[deck]=db.learnRuns[deck]||{queue:[],left:{}};
+ cards.forEach(c=>{if(!(c.id in run.left)){run.left[c.id]=3;run.queue.push(c.id);}});
+ run.queue=run.queue.filter(id=>cards.some(c=>c.id===id));
+ const card=cards.find(c=>c.id===run.queue[0]);
+ if(!card)return freeCard(null,'Bütün kartları 3 kez bildin 🎉',[['Baştan başla',()=>{delete db.learnRuns[deck];save();nextCard();}]]);
+ const answer=known=>{
+  run.queue.shift();run.left[card.id]=known?run.left[card.id]-1:3;
+  if(run.left[card.id]>0)run.queue.splice(known?6:3,0,card.id);
+  card.count=(Number(card.count)||0)+1;save();nextCard();
+ };
+ freeCard(card,`${run.queue.length} kart kaldı · bu kart için ${run.left[card.id]} doğru gerekiyor`,[['Bilemedim',()=>answer(false)],['Bildim',()=>answer(true)]]);
+}
+let planMonth=0,planOpen=false,planTimer=null;
+function dk(n=0,from){const d=from?new Date(from+'T12:00'):new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function planCfg(kind){db.planCfg=db.planCfg||{};return db.planCfg[kind]=db.planCfg[kind]||{iv:[1,3,7,14,30],per:1,fresh:10};}
+// "30:1" = 30 gün boyunca her gün. Tek sayı = bir sonraki tekrara kadar o kadar gün.
+function parsePlan(text){
+ const out=[];
+ (String(text).match(/\d+(\s*:\s*\d+)?/g)||[]).forEach(part=>{
+  const [a,b]=part.split(':').map(Number);
+  if(b===undefined){if(a>=1)out.push(a);}
+  else if(a>=1&&b>=1)for(let i=0;i<Math.min(1000,Math.max(1,Math.floor(a/b)));i++)out.push(b);
+ });
+ return out;
+}
+function renderPlan(kind,cards){
+ const cfg=planCfg(kind),today=dk();let added=false;
+ // Yeni kartlar yalnızca bugüne, günlük sınır kadar alınır; ileri günlere önceden yazılmaz.
+ cards.forEach(c=>{const x=c[kind];if(x&&!x.last&&x.start>today){delete c[kind];added=true;}});
+ let slots=cfg.fresh-cards.filter(c=>c[kind]?.start===today).length;
+ cards.filter(c=>!c[kind]).slice(0,Math.max(0,slots)).forEach(c=>{c[kind]={step:0,start:today,due:today,done:0,day:'',last:0,log:[]};added=true;});
+ if(added)save();
+ const hours=cfg.hours||[],per=hours.length||cfg.per,now=new Date().toTimeString().slice(0,5);
+ const doneToday=c=>c[kind].day===today?c[kind].done:0;
+ const pending=cards.filter(c=>c[kind]&&c[kind].due<=today);
+ // Önceki günden kalanlar saat beklemez.
+ const due=pending.filter(c=>c[kind].due<today||!hours.length||hours[Math.min(doneToday(c),per-1)]<=now).sort((a,b)=>a[kind].due.localeCompare(b[kind].due)||a[kind].last-b[kind].last);
+ const card=due[0],old=due.filter(c=>c[kind].due<today).length;
+ const answer=known=>{
+  const t=card[kind];if(t.day!==today){t.day=today;t.done=0;}
+  if(!t.done)t.prev={step:t.step,due:t.due,day:today,logged:t.log.includes(today)};
+  db.planLast=card.id;
+  t.last=Date.now();card.count=(Number(card.count)||0)+1;if(!known)t.miss=(t.miss||0)+1;
+  // Telafi yok: kart yalnızca planlanan sıradaki saatte veya günde gelir.
+  if(!t.log.includes(today))t.log.push(today);
+  if(++t.done>=per){t.due=dk(cfg.iv[Math.min(t.step,cfg.iv.length-1)]);t.step++;t.done=0;}
+  save();nextCard();
+ };
+ const t=card?.[kind];
+ // Yanlış basılan kartı eski gününe ve tekrar aşamasına döndürür.
+ const undo=c=>{const x=c[kind],p=x.prev||(x.step?{step:x.step-1,due:today}:null);if(!p)return;x.step=p.step;x.due=p.due;x.done=0;if(p.day&&!p.logged)x.log=x.log.filter(d=>d!==p.day);delete x.prev;};
+ const next=pending.map(c=>hours[Math.min(doneToday(c),per-1)]).filter(Boolean).sort()[0];
+ clearTimeout(planTimer);
+ if(!card&&next){const [h,m]=next.split(':'),at=new Date();at.setHours(+h,+m,1,0);planTimer=setTimeout(()=>{if(db.studyMethod===kind)nextCard();},Math.max(1000,at-Date.now()));}
+ freeCard(card,card?`Bugün ${due.length} kart${old?` · ${old} tanesi önceki günlerden`:''} · ${t.step+1}. tekrar · ${doneToday(card)}/${per}`:next?`Sıradaki tekrar saati ${next} · ${pending.length} kart bekliyor`:'Bugünkü kartlar bitti 🎉',card?[['Bilemedim',()=>answer(false)],['Bildim',()=>answer(true)]]:[]);
+ const host=document.getElementById('recallChoices');
+ const plan={};
+ cards.forEach(c=>{const x=c[kind];if(!x)return;const day=x.due<today?today:x.due;(plan[day]=plan[day]||[]).push(c);});
+ const m=new Date();m.setDate(1);m.setMonth(m.getMonth()+planMonth);
+ const first=dk(0,`${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-01`),days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+ const el=document.createElement('details');el.className='sectiongap';el.open=planOpen;el.ontoggle=()=>planOpen=el.open;
+ const label='Tekrar aralıkları (aşamalı: 30:1, 40:3 = 30 gün her gün, sonra 40 gün 3 günde bir)';
+ el.innerHTML=`<summary>Takvim ve ayarlar</summary><div class="row between"><button class="secondary" data-m="-1">‹</button><b>${m.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}</b><button class="secondary" data-m="1">›</button></div><div data-grid style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${['Pt','Sa','Ça','Pe','Cu','Ct','Pz'].map(d=>`<small>${d}</small>`).join('')}${'<span></span>'.repeat((m.getDay()+6)%7)}</div><div data-info class="note sectiongap">Bir güne dokun.</div><div data-phases class="sectiongap"></div><label class="small">Bir kart günde kaç kez<input data-c="per" type="number" min="1" value="${cfg.per}"></label><label class="small">Tekrar saatleri (ör. 09:00, 14:00, 21:00). Yazarsan günlük sayı saat sayısı olur.<input data-c="hours" value="${(cfg.hours||[]).join(', ')}"></label><label class="small">Günde kaç yeni kart<input data-c="fresh" type="number" min="1" value="${cfg.fresh}"></label>`;
+ for(let i=0;i<days;i++){
+  const day=dk(i,first),list=day<today?cards.filter(c=>c[kind]?.log.includes(day)):plan[day]||[];
+  const b=document.createElement('button');b.className='secondary';b.style.cssText='padding:4px 0'+(day===today?';outline:2px solid':'');
+  b.innerHTML=`${i+1}<br><small>${list.length?(day<today?'✓':'')+list.length:'·'}</small>`;
+  b.onclick=()=>{el.querySelector('[data-info]').innerHTML=`<b>${i+1}. gün · ${list.length} kart ${day<today?'çalışıldı':'planlı'}</b>`;
+   const info=el.querySelector('[data-info]');if(!list.length)return;
+   const more=document.createElement('details');more.innerHTML='<summary>Detaylar</summary>';info.append(more);
+   const button=(text,cards2)=>{const u=document.createElement('button');u.className='secondary';u.textContent=text;u.onclick=()=>{cards2.forEach(undo);save();nextCard();};return u;};
+   list.forEach(c=>{const line=document.createElement('div');line.className='row between';const name=document.createElement('span');name.textContent=c.front;line.append(name);if(day>today)line.append(button('Geri al',[c]));more.append(line);});
+   if(day>today)more.append(button('Tümünü geri al',list));
+  };
+  el.querySelector('[data-grid]').append(b);
+ }
+ // Aşamalar: "[30] gün boyunca [1] günde bir" satırları.
+ const phases=cfg.phases||(cfg.txt?.includes(':')?cfg.txt.match(/\d+\s*:\s*\d+/g).map(x=>x.split(':').map(Number)):cfg.iv.map(n=>[n,n]));
+ const wrap=el.querySelector('[data-phases]');
+ const apply=list=>{cfg.phases=list;cfg.iv=parsePlan(list.map(x=>x.join(':')).join(','));save();nextCard();};
+ const addButton=(text,fn,parent)=>{const b=document.createElement('button');b.className='secondary';b.textContent=text;b.onclick=fn;parent.append(b);};
+ wrap.innerHTML='<b>Tekrar aşamaları</b>';
+ phases.forEach((ph,n)=>{
+  const row=document.createElement('div');row.className='small';row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0';
+  row.innerHTML=`${n+1}. <input type="number" min="1" value="${ph[0]}" style="width:70px"> gün boyunca <input type="number" min="1" value="${ph[1]}" style="width:60px"> günde bir`;
+  const inputs=row.querySelectorAll('input');
+  inputs.forEach(i=>i.onchange=()=>{const list=phases.map(x=>[...x]);list[n]=[...inputs].map(x=>Math.max(1,Math.floor(Number(x.value))||1));apply(list);});
+  if(phases.length>1)addButton('Sil',()=>apply(phases.filter((_,k)=>k!==n)),row);
+  wrap.append(row);
+ });
+ addButton('+ Aşama ekle',()=>apply([...phases,[30,7]]),wrap);
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{planMonth+=Number(b.dataset.m);nextCard();});
+ el.querySelectorAll('[data-c]').forEach(i=>i.onchange=()=>{const k=i.dataset.c;
+  if(k==='iv'){const v=parsePlan(i.value);if(v.length){cfg.iv=v;cfg.txt=i.value.trim();}}else if(k==='hours')cfg.hours=(i.value.match(/\d{1,2}[:.]\d{2}/g)||[]).map(v=>v.replace('.',':').padStart(5,'0')).filter(v=>v<'24:00'&&v.slice(3)<'60').sort();else cfg[k]=Math.max(1,Math.floor(Number(i.value))||1);
+  save();nextCard();});
+ const last=cards.find(c=>c.id===db.planLast&&c[kind]?.prev);
+ if(last){const u=document.createElement('button');u.className='secondary sectiongap';u.textContent='↶ Son işlemi geri al';u.onclick=()=>{undo(last);db.planLast='';save();nextCard();};host.append(u);}
+ host.append(el);
+}
+function renderEz(deck,cards){
+ const first=Number(db.ezFirst)||100,group=Number(db.ezGroup)||5;
+ db.ezRuns=db.ezRuns||{};const run=db.ezRuns[deck]=db.ezRuns[deck]||{fresh:0,round:[],pos:''};
+ const targets=run.targets=run.targets||{};
+ const targetOf=l=>l===1?first:targets[l];
+ const promote=c=>{if(c.ez.lvl===1)run.fresh++;c.ez={lvl:c.ez.lvl+1,n:0};run.round=run.round.filter(id=>id!==c.id);};
+ cards.forEach(c=>{c.ez=c.ez||{lvl:1,n:0};if(c.ez.need||(targetOf(c.ez.lvl)&&c.ez.n>=targetOf(c.ez.lvl)))promote(c);});
+ const one=cards.filter(c=>c.ez.lvl===1),upper=cards.filter(c=>c.ez.lvl>1).sort((a,b)=>a.ez.lvl-b.ez.lvl);
+ run.round=run.round.filter(id=>upper.some(c=>c.id===id));
+ if(!run.round.length&&upper.length&&(run.fresh>=group||!one.length)){run.round=upper.map(c=>c.id);run.fresh=0;}
+ const pool=run.round.length?upper.filter(c=>run.round.includes(c.id)):one;
+ const card=pool.find(c=>c.id===run.pos)||pool[0];
+ const host=()=>document.getElementById('recallChoices');
+ if(!card)return freeCard(null,'Çalışılacak kart yok.',[]);
+ const levels=[...new Set(cards.map(c=>c.ez.lvl))].sort((a,b)=>a-b);
+ const summary=document.createElement('div');summary.className='note sectiongap';
+ summary.innerHTML=levels.map(l=>`${l}. havuz: ${cards.filter(c=>c.ez.lvl===l).length} kart · hedef ${targetOf(l)||'henüz yok'}`).join('<br>');
+ // Her havuzun hedefi bir kez sorulur ve o havuzdaki bütün kartlar için geçerlidir.
+ const l=card.ez.lvl;
+ if(!targetOf(l)){
+  freeCard(null,`${l}. havuzdaki kartlar için ortak hedefi belirle.`,[]);
+  const i=document.createElement('input');i.type='number';i.min=1;i.placeholder=l+'. havuz hedefi';
+  const b=document.createElement('button');b.textContent='Hedefi kaydet';
+  b.onclick=()=>{const v=Math.floor(Number(i.value));if(!(v>=1))return i.focus();targets[l]=v;save();nextCard();};
+  return host().append(i,b,summary);
+ }
+ const go=d=>{run.pos=pool[(pool.indexOf(card)+d+pool.length)%pool.length].id;save();nextCard();};
+ freeCard(card,`${l}. havuz: ${card.ez.n} / ${targetOf(l)} · ${run.round.length?'üst tur, '+run.round.length+' kart':`üst tura ${Math.max(0,group-run.fresh)} kart`} · ${pool.indexOf(card)+1}/${pool.length}`,[['+1 Tekrar ettim',()=>{
+  card.count=(Number(card.count)||0)+1;run.pos=card.id;
+  if(++card.ez.n>=targetOf(l)){const next=pool[(pool.indexOf(card)+1)%pool.length];run.pos=next.id;promote(card);}
+  save();nextCard();
+ }]]);
+ const nav=document.createElement('div');nav.className='row between sectiongap';
+ [['‹ Önceki kart',-1],['Sonraki kart ›',1]].forEach(([t,d])=>{const b=document.createElement('button');b.className='secondary';b.textContent=t;b.onclick=()=>go(d);nav.append(b);});
+ const set=document.createElement('details');set.className='sectiongap';
+ set.innerHTML=`<summary>Ayarlar</summary>${[...new Set([1,...levels.filter(x=>targetOf(x))])].map(x=>`<label class="small">${x}. havuz hedefi<input type="number" min="1" data-l="${x}" value="${targetOf(x)}"></label>`).join('')}<label class="small">Kaç kart 1. hedefi bitirince üst tur başlasın<input type="number" min="1" data-g value="${group}"></label>`;
+ set.querySelectorAll('input').forEach(i=>i.onchange=()=>{const v=Math.max(1,Math.floor(Number(i.value))||1);if('g' in i.dataset)db.ezGroup=v;else if(i.dataset.l==='1')db.ezFirst=v;else targets[i.dataset.l]=v;save();nextCard();});
+ host().append(nav,summary,set);
 }
 function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
 function moveCurrent(direction){
