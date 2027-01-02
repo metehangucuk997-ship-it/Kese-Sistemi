@@ -391,7 +391,7 @@ body.dark{background:#0b1422!important}
 <div class="row sectiongap" style="align-items:end">
  <div class="small" id="studyPosition"></div>
 </div>
-<select id="studyMethod" class="sectiongap" onchange="setStudyMethod(this.value)"><option value="kese">Klasik kese</option><option value="count">Sayaçlı kese</option><option value="learn">Öğrenene kadar (3 doğru)</option><option value="stage">Aşama metodu</option><option value="plan">Sabit takvim</option><option value="ez">İlkokul ezberi (sınırsız hedef)</option></select>
+<select id="studyMethod" class="sectiongap" onchange="setStudyMethod(this.value)"><option value="kese">Klasik kese</option><option value="count">Sayaçlı kese</option><option value="learn">Öğrenene kadar (3 doğru)</option><option value="stage">Aşama metodu</option><option value="box">Kutu sistemi</option><option value="plan">Sabit takvim</option><option value="ez">İlkokul ezberi (sınırsız hedef)</option></select>
 <div class="cardbox studycard sectiongap" id="studyCard"><div class="empty">Çalışmaya başlamak için bir deste seç.</div></div>
 <div class="sectiongap"><button class="secondary hidden" id="revealBtn" onclick="reveal()">Cevabı göster</button></div>
 <div class="row between sectiongap"><span class="small" id="studyCount"></span><span class="small" id="studyMode"></span></div>
@@ -831,8 +831,8 @@ function nextCard(){
  ensureLearning();
  const {deck,cards}=getStudyCards(),box=document.getElementById('studyCard');
  const method=db.studyMethod;
- ['studyBasketPanel','recallProgress'].forEach(id=>document.getElementById(id)?.classList.toggle('hidden',['learn','plan','ez','stage'].includes(method)));
- if(cards.length&&['learn','plan','ez','stage'].includes(method)){document.getElementById('studyMethod').value=method;renderStudyBaskets();return method==='learn'?renderLearn(deck,cards):method==='ez'?renderEz(deck,cards):method==='stage'?renderStage(cards):renderPlan(method,cards);}
+ ['studyBasketPanel','recallProgress'].forEach(id=>document.getElementById(id)?.classList.toggle('hidden',['learn','plan','ez','stage','box'].includes(method)));
+ if(cards.length&&['learn','plan','ez','stage','box'].includes(method)){document.getElementById('studyMethod').value=method;renderStudyBaskets();return method==='learn'?renderLearn(deck,cards):method==='ez'?renderEz(deck,cards):method==='stage'?renderStage(cards):method==='box'?renderStage(cards,true):renderPlan(method,cards);}
  renderStudyBaskets();
  if(!cards.length){current=null;box.innerHTML='<div class="empty">Bu destede henüz kart yok.</div>';document.getElementById('recallChoices').innerHTML='';document.getElementById('studyCount').textContent='0 kart';return;}
  fillBasketQueues(deck);
@@ -1061,40 +1061,57 @@ function renderEz(deck,cards){
  first1.onclick=()=>to(pool[0].id);pick.onchange=()=>to(pick.value);jump.append(first1,pick);
  host().append(summary,nav,jump,set);
 }
-function renderStage(cards){
- const cfg=db.stageCfg=db.stageCfg||{days:[1,1,1,1,1,1,1,2,2,2],fresh:10};
+let boxPractice=null;
+// Aşama metodu ve kutu sistemi. Kutuda "Bilemedim" kartı bir geri götürür.
+function renderStage(cards,box=false){
+ const cfg=box?(db.boxCfg=db.boxCfg||{days:[1,2,3,4,5,7,10],fresh:10}):(db.stageCfg=db.stageCfg||{days:[1,1,1,1,1,1,1,2,2,2],fresh:10});
+ const K=box?'box':'st',L=box?'boxLast':'stLast',word=box?'kutu':'aşama';
+ // Hazırlık: seçilen kutunun kartları sırayla döner, hiçbir kart yer değiştirmez.
+ if(box&&boxPractice){
+  const list=cards.filter(c=>c.box?.s===boxPractice.s);
+  if(list.length){
+   const c=list[boxPractice.i%list.length];
+   freeCard(c,`Hazırlık · ${boxPractice.s}. kutu · ${boxPractice.i%list.length+1}/${list.length}`,[['Active recall yaptım',()=>{c.count=(Number(c.count)||0)+1;boxPractice.i++;save();nextCard();}]]);
+   const x=document.createElement('button');x.className='secondary sectiongap';x.textContent='Hazırlıktan çık';x.onclick=()=>{boxPractice=null;nextCard();};
+   return document.getElementById('recallChoices').append(x);
+  }
+  boxPractice=null;
+ }
  const today=dk(),D=cfg.days,N=D.length,when=d=>new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
- const due=cards.filter(c=>c.st&&c.st.due<=today).sort((a,b)=>a.st.last-b.st.last||a.st.due.localeCompare(b.st.due));
- const started=cards.filter(c=>c.st?.start===today).length,news=cards.filter(c=>!c.st).slice(0,Math.max(0,cfg.fresh-started));
+ const due=cards.filter(c=>c[K]&&c[K].due<=today).sort((a,b)=>a.st.last-b.st.last||a.st.due.localeCompare(b.st.due));
+ const started=cards.filter(c=>c[K]?.start===today).length,news=cards.filter(c=>!c[K]).slice(0,Math.max(0,cfg.fresh-started));
  // Önce günü gelen aşama kartları, sonra günün yeni kartları.
  const card=due[0]||news[0];
  const answer=known=>{
-  db.stLast={id:card.id,prev:card.st?{...card.st}:null};
+  db[L]={id:card.id,prev:card[K]?{...card[K]}:null};
   card.count=(Number(card.count)||0)+1;
-  const t=card.st;
-  if(!t){card.st={s:1,due:dk(D[0]),start:today,last:0};}
+  const t=card[K];
+  if(!t){card[K]={s:1,due:dk(D[0]),start:today,last:0};}
   else if(known){t.s=Math.min(N,t.s+1);t.due=dk(D[t.s-1]);t.last=0;}
+  else if(box&&t.s>1){t.s=Math.min(N,t.s)-1;t.due=dk(D[t.s-1]);t.last=0;}
+  // İlk kutuda (ve aşama metodunda) bilinmeyen kart bugünkü destenin en altına gider.
   else t.last=Date.now();
   save();nextCard();
  };
- freeCard(card,card?(card.st?`${Math.min(N,card.st.s)}. aşama · ${due.length} kart bekliyor`:`Yeni kart · bugün ${news.length} tane kaldı`):'Bugünkü kartlar bitti 🎉',
-  !card?[]:card.st?[['Bilemedim',()=>answer(false)],['Bildim',()=>answer(true)]]:[['Çalıştım → 1. aşama',()=>answer(true)]]);
+ freeCard(card,card?(card[K]?`${Math.min(N,card[K].s)}. ${word} · ${due.length} kart bekliyor`:`Yeni kart · bugün ${news.length} tane kaldı`):'Bugünkü kartlar bitti 🎉',
+  !card?[]:card[K]?[['Bilemedim',()=>answer(false)],['Bildim',()=>answer(true)]]:[[`Çalıştım → 1. ${word}`,()=>answer(true)]]);
  const host=document.getElementById('recallChoices');
- const last=cards.find(c=>c.id===db.stLast?.id);
+ const last=cards.find(c=>c.id===db[L]?.id);
  if(last){const u=document.createElement('button');u.className='secondary sectiongap';u.textContent='↶ Son işlemi geri al';
-  u.onclick=()=>{if(db.stLast.prev)last.st=db.stLast.prev;else delete last.st;db.stLast=null;save();nextCard();};host.append(u);}
- const total=cards.filter(c=>c.st).length;
+  u.onclick=()=>{if(db[L].prev)last[K]=db[L].prev;else delete last[K];db[L]=null;save();nextCard();};host.append(u);}
+ const total=cards.filter(c=>c[K]).length;
  D.forEach((days,i)=>{
-  const list=cards.filter(c=>c.st&&Math.min(N,c.st.s)===i+1),dates={};
-  list.forEach(c=>{const d=c.st.due<=today?today:c.st.due;dates[d]=(dates[d]||0)+1;});
-  const box=document.createElement('div');box.className='sectiongap';
-  box.innerHTML=`<div class="row between"><b>${i+1}. aşama</b><span>${list.length} kart var</span></div><div style="height:16px;border-radius:9px;border:1px solid var(--line);overflow:hidden"><div style="height:100%;width:${total?list.length/total*100:0}%;background:linear-gradient(90deg,#4caf50,#8bc34a)"></div></div><div class="small">${Object.keys(dates).sort().map(d=>`${d===today?'Bugün çalışılacak':when(d)}: ${dates[d]} kart`).join('<br>')||'Bu aşamaya gelen kart '+days+' gün sonra sorulur'}</div>`;
-  host.append(box);
+  const list=cards.filter(c=>c[K]&&Math.min(N,c[K].s)===i+1),dates={};
+  list.forEach(c=>{const d=c[K].due<=today?today:c[K].due;dates[d]=(dates[d]||0)+1;});
+  const panel=document.createElement('div');panel.className='sectiongap';
+  panel.innerHTML=`<div class="row between"><b>${i+1}. ${word}</b><span>${list.length} kart var</span></div><div style="height:16px;border-radius:9px;border:1px solid var(--line);overflow:hidden"><div style="height:100%;width:${total?list.length/total*100:0}%;background:linear-gradient(90deg,#4caf50,#8bc34a)"></div></div><div class="small">${Object.keys(dates).sort().map(d=>`${d===today?'Bugün çalışılacak':when(d)}: ${dates[d]} kart`).join('<br>')||'Buraya gelen kart '+days+' gün sonra sorulur'}</div>`;
+  if(box&&list.length){const b=document.createElement('button');b.className='secondary';b.textContent='Hazırlık çalış';b.onclick=()=>{boxPractice={s:i+1,i:0};nextCard();};panel.append(b);}
+  host.append(panel);
  });
  const set=document.createElement('details');set.className='sectiongap';
- set.innerHTML=`<summary>Aşama ayarları</summary>${D.map((d,i)=>`<label class="row between small">${i+1}. aşama: kaç gün sonra<input type="number" min="1" data-i="${i}" value="${d}" style="width:80px"></label>`).join('')}<div class="row between"><button class="secondary" data-a="1">+ Aşama</button><button class="secondary" data-a="-1">− Aşama</button></div><label class="small">Günde kaç yeni kart<input type="number" min="1" data-f value="${cfg.fresh}"></label>`;
+ set.innerHTML=`<summary>${box?'Kutu':'Aşama'} ayarları</summary>${D.map((d,i)=>`<label class="row between small">${i+1}. ${word}: kaç gün sonra<input type="number" min="1" data-i="${i}" value="${d}" style="width:80px"></label>`).join('')}<div class="row between"><button class="secondary" data-a="1">+ ${word}</button><button class="secondary" data-a="-1">− ${word}</button></div><label class="small">Günde kaç yeni kart<input type="number" min="1" data-f value="${cfg.fresh}"></label>`;
  set.querySelectorAll('input').forEach(x=>x.onchange=()=>{const v=Math.max(1,Math.floor(Number(x.value))||1);if('f' in x.dataset)cfg.fresh=v;else D[x.dataset.i]=v;save();nextCard();});
- set.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(b.dataset.a==='1')D.push(D[N-1]);else if(N>1)D.pop();save();nextCard();});
+ set.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(b.dataset.a==='1')D.push(D[N-1]+(box?1:0));else if(N>1)D.pop();save();nextCard();});
  host.append(set);
 }
 function reveal(){const a=document.getElementById('answer');if(a)a.classList.toggle('hidden');}
